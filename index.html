@@ -277,6 +277,22 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .rtop{grid-template-columns:104px 1fr 104px}
 .rtl{display:flex;gap:6px;align-items:center}.rtr{display:flex;justify-content:flex-end}
 .ib.sm{width:40px;height:40px;font-size:17px}
+.evl{display:grid;gap:8px;margin-top:12px}
+.evr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:18px;border:2px solid var(--ln);background:var(--dp);color:inherit;cursor:pointer;font:inherit}
+.evr.dn{border-color:rgba(34,197,94,.6)}
+.evr .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ce);color:var(--dp);display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif}
+.evr.dn .num{background:var(--g);color:#04210f}
+.evr .em{font-size:22px;flex:none}
+.evt{flex:1;min-width:0;display:grid}
+.evt b{font:800 19px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.evt small{color:var(--mut);font:600 14px/1.3 Barlow,sans-serif;margin-top:3px}
+.evr .rt{font-size:20px;flex:none}.evr .chev{font-size:28px;line-height:1;color:var(--ce);flex:none}
+.ihd{text-align:center;padding:10px 6px 8px}.ihd .em{font-size:44px;line-height:1.1}
+.ihd h1{margin:6px 0 4px;font:800 28px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.blk{margin:14px 0;padding:14px;border-radius:18px;background:var(--dp);border:2px solid var(--ln)}
+.blk h3{margin:0 0 8px;font:800 16px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ce)}
+.blk p{margin:0}.blk ol,.blk ul{margin:0;padding-left:22px;display:grid;gap:6px;font:500 16px/1.35 Barlow,sans-serif}
+.frase2{font:600 19px/1.35 Barlow,sans-serif}
 .ct .ed{flex:none;min-height:36px;width:40px;padding:0;font-size:17px}
 </style>
 
@@ -625,6 +641,7 @@ function render(){
   if(S.view==='prep'&&cat(S.cid))a.innerHTML=vPrep(cat(S.cid));
   else if(S.view==='placas'&&cat(S.cid))a.innerHTML=vPlacasShell(cat(S.cid));
   else if(S.view==='enc'&&enc(S.pid))a.innerHTML=vEnc(enc(S.pid));
+  else if(S.view==='item'&&S.ev&&evOf(S.ev))a.innerHTML=vItem(evOf(S.ev),S.it);
   else{S.view='home';a.innerHTML=vHome()}
   if(S.view==='placas')drawAllPlacas(cat(S.cid));
   if(S.view==='enc')bindEnc();
@@ -692,14 +709,68 @@ function evVidG(e,G,i){
   <div class="chips">${doneBtn(e,k)}</div>${rate3(e,k)}
   ${u||!S.lock?`<div class="cbtn" style="margin-top:8px">${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">🔗 Abrir link</a>`:''}${S.lock?'':`<button class="btn" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar</button>`}</div>`:''}</article>`;
 }
+const MODE_TXT={jugador:'Reto del 100%',trayectoria:'Trayectoria con escudos',detalle:'Reconócelo por el detalle',apodo:'Reto de apodos'};
+const gKey=g=>g.t==='r'?'c:'+g.c:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
+const gKeys=g=>g.t==='r'?g.gs.map(x=>'r:'+g.c+':'+x):[ik(g.it)];
+function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k));return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
+const missAll=(c,g)=>(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
+function evRow(e,G,i){
+  const ks=gKeys(G),nd=ks.filter(k=>isDone(e,k)).length,done=nd===ks.length;let em,title,sub;
+  if(G.t==='r'){const c=cat(G.c);em=c.emoji;title=c.name;sub=(MODE_TXT[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
+  else if(G.t==='e'){const p=enc(G.it.e);em=p.emoji||'🗳️';title=p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} cracks`}
+  else{em='🎬';title=G.it.title||'Video';sub='Video libre'}
+  if(nd&&!done)sub+=` · ${nd}/${ks.length} grabados`;
+  const rt=bestRate(e,ks);
+  return`<button class="evr ${done?'dn':''}" data-act="item" data-k="${esc(gKey(G))}"><span class="num">${done?'✓':i+1}</span><span class="em">${esc(em)}</span><span class="evt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${rt?`<span class="rt">${rt}</span>`:''}<span class="chev">›</span></button>`;
+}
 function vEvent(e){
-  const G=evGroups(e),keys=[];G.forEach(g=>{if(g.t==='r')g.gs.forEach(x=>keys.push('r:'+g.c+':'+x));else keys.push(ik(g.it))});
+  const G=evGroups(e),keys=[].concat(...G.map(gKeys));
   const nd=keys.filter(k=>isDone(e,k)).length,T=S.takes.filter(t=>t.ev===e.id&&keys.includes(t.k)),ne=T.filter(t=>t.r==='edit').length,nm=T.filter(t=>t.r==='maybe').length;
   const head=`<section class="evh"><div class="ct"><span class="em">${esc(e.emoji)}</span><h2>${esc(e.name)}</h2>${S.lock?'':'<button class="btn sm ed" data-act="editev" aria-label="Editar evento">✏️</button>'}</div>${e.info?`<p class="inf">${esc(e.info)}</p>`:''}
-  <div class="evprog"><b style="width:${keys.length?nd*100/keys.length:0}%"></b></div><p class="inf" style="margin:0 0 ${S.lock?0:10}px">${nd} de ${keys.length} grabados${ne?` · 🔥 ${ne} para editar`:''}${nm?` · 👍 ${nm} posible${nm>1?'s':''}`:''}</p>
+  <div class="evprog"><b style="width:${keys.length?nd*100/keys.length:0}%"></b></div><p class="inf" style="margin:0 0 ${S.lock?0:10}px">${nd} de ${keys.length} videos grabados${ne?` · 🔥 ${ne} para editar`:''}${nm?` · 👍 ${nm} posible${nm>1?'s':''}`:''}</p>
   ${S.lock?'':`<div class="brow"><button class="btn sm pri" data-act="evpick">+ Juegos</button><button class="btn sm pri" data-act="evvid">+ Video</button><button class="btn sm" data-act="lock">🔒 Cancha</button></div>`}</section>`;
-  const body=G.length?G.map((g,i)=>g.t==='r'?evRetoG(e,g,i):g.t==='e'?evEncG(e,g,i):evVidG(e,g,i)).join(''):`<p class="hint" style="text-align:left;margin-top:14px">Este evento todavía no tiene nada. Toca «+ Juegos» para elegir las dinámicas o «+ Video» para anotar otro video.</p>`;
-  return head+`<div class="cats">${body}</div>`+(S.lock?`<p class="hint" style="margin-top:18px">Modo cancha: en este celular solo se graba y se cuenta. Para editar, toca «Desbloquear» arriba.</p>`:'');
+  const body=G.length?`<div class="evl">${G.map((g,i)=>evRow(e,g,i)).join('')}</div>`:`<p class="hint" style="text-align:left;margin-top:14px">Este evento todavía no tiene nada. Toca «+ Juegos» para elegir las dinámicas o «+ Video» para anotar otro video.</p>`;
+  return head+body+(S.lock?`<p class="hint" style="margin-top:18px">Modo cancha: en este celular solo se graba y se cuenta. Para editar, toca «Desbloquear» arriba.</p>`:'');
+}
+function stepsFor(m){
+  const mid={jugador:'Sale la foto del 100%: el crack dice quién es. Toca 👁 para mostrar la respuesta y › para pasar al siguiente.',
+    trayectoria:'Salen los escudos de los equipos por los que pasó, en orden. El crack adivina quién es; 👁 muestra la foto y el nombre.',
+    detalle:'Sale solo una franja de la cara. El crack adivina quién es; 👁 abre la foto completa.',
+    apodo:'Sale el apodo: el crack dice de quién es. 👁 muestra la foto y el nombre.'}[m]||'';
+  return['Pon al crack frente a la cámara con el celular de la app en la mano o en el trípode.','Toca Iniciar ▶ y di la frase de inicio.',mid,'Sigue así hasta el 10%. Al final califica el video: 🔥 Editar, 👍 Posible o 👎 No va.'];
+}
+function vItem(e,key){
+  const G=evGroups(e),i=G.findIndex(g=>gKey(g)===key);
+  if(i<0){S.view='home';S.it=null;return vHome()}
+  const g=G[i],ks=gKeys(g);
+  const top=`<div class="top"><button class="btn sm" data-act="evlist">‹ Evento</button><h2>${i+1} de ${G.length}</h2><span></span></div>`;
+  const move=S.lock?'':`<div class="brow tight" style="margin-top:18px"><button class="btn sm" data-act="evmv" data-i="${i}" data-d="-1">↑ Subir en la lista</button><button class="btn sm" data-act="evmv" data-i="${i}" data-d="1">↓ Bajar</button></div>`;
+  if(g.t==='r'){
+    const c=cat(g.c),gs=g.gs,ck=x=>'r:'+c.id+':'+x;let sg=S.evg[c.id];
+    if(!gs.includes(sg)){sg=gs.find(x=>!isDone(e,ck(x)));if(sg==null)sg=gs[0]}
+    const k=ck(sg),cid=esc(c.id);
+    const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
+    const tk=takeChips(e,k);
+    return top+`<section class="ihd"><div class="em">${esc(c.emoji)}</div><h1>${esc(c.name)}</h1><p class="inf">${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)</p></section>
+    ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
+    <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button><button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">Iniciar ▶</button></div>
+    <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
+    <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
+    <div class="blk"><h3>Estado${gs.length>1?` del Juego ${sg+1}`:''}</h3><div class="chips">${doneBtn(e,k)}${tk}</div>${tk?'':'<p class="hint" style="text-align:left;margin:8px 0 0">Cuando termines de grabar, la calificación aparece aquí.</p>'}</div>${move}`;
+  }
+  if(g.t==='e'){
+    const p=enc(g.it.e),t=encTot(p.id),k=ks[0],pid=esc(p.id);
+    return top+`<section class="ihd"><div class="em">${esc(p.emoji||'🗳️')}</div><h1 style="text-transform:none">${esc(p.q)}</h1><p class="inf">Encuesta · ${t} de ${p.meta} cracks</p></section>
+    <div class="cbtn${S.lock?' two':''}"><button class="btn" data-act="tablero" data-p="${pid}">Tablero</button>${S.lock?'':`<button class="btn" data-act="encplacas" data-p="${pid}">Placas</button>`}<button class="btn pri" data-act="contar" data-p="${pid}">Contar ▶</button></div>
+    <div class="blk"><h3>Cómo se graba</h3><ol><li>Hazle la pregunta a cada crack frente a la cámara.</li><li>En Contar ▶, toca la respuesta que dio. Solo cuentan votos reales.</li><li>El Tablero muestra el resultado y cuántos cracks votaron.</li></ol></div>
+    <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>${move}`;
+  }
+  const it=g.it,k=ks[0],u=safeUrl(it.url),lines=String(it.desc||'').split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(Boolean);
+  return top+`<section class="ihd"><div class="em">🎬</div><h1>${esc(it.title||'Video')}</h1><p class="inf">Video libre</p></section>
+  ${lines.length?`<div class="blk"><h3>Qué grabar</h3>${lines.length>1?`<ul>${lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(lines[0])}</p>`}</div>`:''}
+  ${u?`<div class="cbtn"><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">🔗 Abrir link</a></div>`:''}
+  <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>
+  ${S.lock?'':`<button class="btn" style="width:100%" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar este video</button>`}${move}`;
 }
 function vPrep(c){
   const m=c.mode||'jugador',ap=m==='apodo',g=c.game||0,ng=nGames(c);
@@ -722,7 +793,7 @@ function vPrep(c){
   const tray=(c.tray||[]).map(r=>`<div class="ti"><img src="${esc(S.urls[r]||'')}" alt=""></div>`).join('');
   const mh=m==='detalle'?'En la grabación sale solo una franja de la foto: ojos, pelo, tatuaje o barba. Para elegirla, toca la foto → ✂️ Elegir detalle. Más zoom, más difícil. Con 👁 se abre completa.':m==='trayectoria'?'Escribe los equipos de cada jugador en orden, uno por línea. En la grabación salen los escudos; con 👁 aparecen la foto y el nombre.':'';
   const allCl=m==='trayectoria'?crestNames(c):[],haveCl=allCl.filter(n=>crestRef(n)).length;
-  return`<div class="top"><button class="btn sm" data-act="home">‹ Inicio</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Iniciar</button></div>
+  return`<div class="top"><button class="btn sm" data-act="home">‹ ${S.it?'Volver':'Inicio'}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Iniciar</button></div>
   ${gameBar(c)}${ng>1?`<div class="hint" style="text-align:left">Estás en el Juego ${g+1}: las flechas solo mueven a los jugadores de este juego.</div>`:''}
   <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-cf="emoji" value="${esc(c.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-cf="name" value="${esc(c.name)}"></label></div>
   <div class="fld"><span>Modo</span><div class="seg">${MODES.map(([k,l])=>`<button class="btn sm ${m===k?'on':''}" data-act="mode" data-m="${k}">${l}</button>`).join('')}</div></div>
@@ -1299,7 +1370,9 @@ document.addEventListener('click',async e=>{
   if(a==='closesheet'){if(e.target===t||t.tagName==='BUTTON')closeSheet();return}
   const c=cat(t.dataset.c||S.cid);const k=+t.dataset.k;const oid=t.dataset.o;
   switch(a){
-    case'home':S.view='home';S.cid=null;S.pid=null;render();scrollTo(0,0);break;
+    case'home':S.view=S.it&&S.ev?'item':'home';S.cid=null;S.pid=null;render();scrollTo(0,0);break;
+    case'item':S.it=t.dataset.k;S.view='item';render();scrollTo(0,0);break;
+    case'evlist':S.it=null;S.view='home';render();scrollTo(0,0);break;
     case'prep':S.view='prep';S.cid=t.dataset.c;gotoGame(cat(S.cid),t.dataset.g);render();scrollTo(0,0);break;
     case'placas':S.view='placas';S.cid=t.dataset.c;gotoGame(cat(S.cid),t.dataset.g);render();scrollTo(0,0);break;
     case'start':if(c){gotoGame(c,t.dataset.g);startRec(c)}break;
