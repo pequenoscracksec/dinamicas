@@ -293,6 +293,7 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .blk h3{margin:0 0 8px;font:800 16px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ce)}
 .blk p{margin:0}.blk ol,.blk ul{margin:0;padding-left:22px;display:grid;gap:6px;font:500 16px/1.35 Barlow,sans-serif}
 .frase2{font:600 19px/1.35 Barlow,sans-serif}
+.cra{display:grid;place-items:center;color:var(--ce);font:800 24px/1 Barlow,sans-serif}
 .ct .ed{flex:none;min-height:36px;width:40px;padding:0;font-size:17px}
 </style>
 
@@ -642,6 +643,7 @@ function render(){
   else if(S.view==='placas'&&cat(S.cid))a.innerHTML=vPlacasShell(cat(S.cid));
   else if(S.view==='enc'&&enc(S.pid))a.innerHTML=vEnc(enc(S.pid));
   else if(S.view==='item'&&S.ev&&evOf(S.ev))a.innerHTML=vItem(evOf(S.ev),S.it);
+  else if(S.view==='takes'&&S.ev&&evOf(S.ev))a.innerHTML=vTakes(evOf(S.ev));
   else{S.view='home';a.innerHTML=vHome()}
   if(S.view==='placas')drawAllPlacas(cat(S.cid));
   if(S.view==='enc')bindEnc();
@@ -716,8 +718,8 @@ function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k))
 const missAll=(c,g)=>(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
 function evRow(e,G,i){
   const ks=gKeys(G),nd=ks.filter(k=>isDone(e,k)).length,done=nd===ks.length;let em,title,sub;
-  if(G.t==='r'){const c=cat(G.c);em=c.emoji;title=c.name;sub=(MODE_TXT[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
-  else if(G.t==='e'){const p=enc(G.it.e);em=p.emoji||'🗳️';title=p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} cracks`}
+  if(G.t==='r'){const c=cat(G.c);em=c.emoji;title=c.hook||c.name;sub=(MODE_TXT[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
+  else if(G.t==='e'){const p=enc(G.it.e);em=p.emoji||'🗳️';title=p.t||p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} cracks`}
   else{em='🎬';title=G.it.title||'Video';sub='Video libre'}
   if(nd&&!done)sub+=` · ${nd}/${ks.length} grabados`;
   const rt=bestRate(e,ks);
@@ -728,9 +730,19 @@ function vEvent(e){
   const nd=keys.filter(k=>isDone(e,k)).length,T=S.takes.filter(t=>t.ev===e.id&&keys.includes(t.k)),ne=T.filter(t=>t.r==='edit').length,nm=T.filter(t=>t.r==='maybe').length;
   const head=`<section class="evh"><div class="ct"><span class="em">${esc(e.emoji)}</span><h2>${esc(e.name)}</h2>${S.lock?'':'<button class="btn sm ed" data-act="editev" aria-label="Editar evento">✏️</button>'}</div>${e.info?`<p class="inf">${esc(e.info)}</p>`:''}
   <div class="evprog"><b style="width:${keys.length?nd*100/keys.length:0}%"></b></div><p class="inf" style="margin:0 0 ${S.lock?0:10}px">${nd} de ${keys.length} videos grabados${ne?` · 🔥 ${ne} para editar`:''}${nm?` · 👍 ${nm} posible${nm>1?'s':''}`:''}</p>
-  ${S.lock?'':`<div class="brow"><button class="btn sm pri" data-act="evpick">+ Juegos</button><button class="btn sm pri" data-act="evvid">+ Video</button><button class="btn sm" data-act="lock">🔒 Cancha</button></div>`}</section>`;
+  ${S.lock?'':`<div class="brow"><button class="btn sm pri" data-act="evpick">+ Juegos</button><button class="btn sm pri" data-act="evvid">+ Video</button><button class="btn sm" data-act="lock">🔒 Cancha</button></div>`}
+  <button class="btn sm" style="width:100%;margin-top:8px" data-act="takes">🎬 Grabados · ${S.takes.filter(t=>t.ev===e.id).length}</button></section>`;
   const body=G.length?`<div class="evl">${G.map((g,i)=>evRow(e,g,i)).join('')}</div>`:`<p class="hint" style="text-align:left;margin-top:14px">Este evento todavía no tiene nada. Toca «+ Juegos» para elegir las dinámicas o «+ Video» para anotar otro video.</p>`;
   return head+body+(S.lock?`<p class="hint" style="margin-top:18px">Modo cancha: en este celular solo se graba y se cuenta. Para editar, toca «Desbloquear» arriba.</p>`:'');
+}
+function takeLabel(k){const a=k.split(':');if(a[0]==='r'){const c=cat(a[1]);return c?(c.hook||c.name)+(nGames(c)>1?' · Juego '+(+a[2]+1):''):'Dinámica'}if(a[0]==='e'){const p=enc(a[1]);return p?(p.t||p.q):'Encuesta'}const ev=evOf(S.ev),it=ev&&(ev.items||[]).find(x=>x.t==='v'&&x.id===a[1]);return it?it.title:'Video'}
+function vTakes(e){
+  const T=S.takes.filter(t=>t.ev===e.id).sort((a,b)=>(b.at||0)-(a.at||0));
+  const hora=t=>{const d=new Date(t.at||0);return d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'})+' '+d.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'})};
+  const sec=(r,tt)=>{const L=T.filter(t=>(t.r||'')===r);return L.length?`<div class="blk"><h3>${tt} · ${L.length}</h3><div class="evl" style="margin:0">${L.map(t=>`<button class="evr" data-act="take" data-t="${esc(t.id)}"><span class="em">${t.r?RLAB[t.r]:'⏺️'}</span><span class="evt"><b>${esc(takeLabel(t.k))}</b><small>${esc([t.note,hora(t)].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></button>`).join('')}</div></div>`:''};
+  return`<div class="top"><button class="btn sm" data-act="evlist">‹ Evento</button><h2>Grabados</h2><span></span></div>
+  <p class="hint" style="text-align:left">Aquí queda la lista de lo que grabaste y cómo lo calificaste. Los videos están en el carrete de fotos del celular que grabó.</p>
+  ${T.length?sec('edit','🔥 Para editar')+sec('maybe','👍 Posibles')+sec('','Sin calificar')+sec('no','👎 No van'):'<p class="hint" style="text-align:left">Todavía no hay nada. Al terminar un reto, califícalo y toca 💾 Guardar.</p>'}`;
 }
 function stepsFor(m){
   const mid={jugador:'Sale la foto del 100%: el crack dice quién es. Toca 👁 para mostrar la respuesta y › para pasar al siguiente.',
@@ -751,7 +763,7 @@ function vItem(e,key){
     const k=ck(sg),cid=esc(c.id);
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
-    return top+`<section class="ihd"><div class="em">${esc(c.emoji)}</div><h1>${esc(c.name)}</h1><p class="inf">${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)</p></section>
+    return top+`<section class="ihd"><div class="em">${esc(c.emoji)}</div><h1>${esc(c.hook||c.name)}</h1><p class="inf">${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button><button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">Iniciar ▶</button></div>
     <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
@@ -760,8 +772,9 @@ function vItem(e,key){
   }
   if(g.t==='e'){
     const p=enc(g.it.e),t=encTot(p.id),k=ks[0],pid=esc(p.id);
-    return top+`<section class="ihd"><div class="em">${esc(p.emoji||'🗳️')}</div><h1 style="text-transform:none">${esc(p.q)}</h1><p class="inf">Encuesta · ${t} de ${p.meta} cracks</p></section>
+    return top+`<section class="ihd"><div class="em">${esc(p.emoji||'🗳️')}</div><h1>${esc(p.t||p.q)}</h1><p class="inf">Encuesta · ${t} de ${p.meta} cracks</p></section>
     <div class="cbtn${S.lock?' two':''}"><button class="btn" data-act="tablero" data-p="${pid}">Tablero</button>${S.lock?'':`<button class="btn" data-act="encplacas" data-p="${pid}">Placas</button>`}<button class="btn pri" data-act="contar" data-p="${pid}">Contar ▶</button></div>
+    <div class="blk"><h3>Lo que le preguntas a cada crack</h3><p class="frase2">«${esc(p.say||p.q)}»</p></div>
     <div class="blk"><h3>Cómo se graba</h3><ol><li>Hazle la pregunta a cada crack frente a la cámara.</li><li>En Contar ▶, toca la respuesta que dio. Solo cuentan votos reales.</li><li>El Tablero muestra el resultado y cuántos cracks votaron.</li></ol></div>
     <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>${move}`;
   }
@@ -799,6 +812,7 @@ function vPrep(c){
   <div class="fld"><span>Modo</span><div class="seg">${MODES.map(([k,l])=>`<button class="btn sm ${m===k?'on':''}" data-act="mode" data-m="${k}">${l}</button>`).join('')}</div></div>
   ${mh?`<p class="hint" style="text-align:left">${mh}</p>`:''}
   ${ap?`<label class="rad" style="margin:6px 0"><input type="checkbox" data-act="showname" ${c.showName?'checked':''}> Mostrar el nombre en pantalla y ocultar el apodo</label>`:''}
+  <label class="fld"><span>Título del video (el gancho)</span><input class="in" data-cf="hook" value="${esc(c.hook||'')}" placeholder="${esc(c.name)}"></label>
   <label class="fld"><span>Lo que dices al inicio del video</span><textarea data-cf="phrase">${esc(c.phrase)}</textarea></label>
   <div class="tools"><div class="brow"><label class="btn pri">📷 Fotos en orden<input type="file" accept="image/*" multiple hidden data-act="batch"></label><button class="btn pri" data-act="links">📥 Pegar links</button></div>
   ${m==='trayectoria'?`<button class="btn" data-act="crests">🛡️ Escudos · ${haveCl}/${allCl.length}</button>`:''}
@@ -816,7 +830,7 @@ function vEnc(p){
   <p class="hint" style="text-align:left;margin-top:2px">Toca una respuesta para sumarle 1. Si no está, escríbela y dale +1. Todos los celulares suman al mismo conteo.</p>
   <div id="encl"></div>
   <div class="brow" style="margin-top:10px"><button class="btn sm" data-act="encundo">Deshacer el último</button></div>
-  ${S.lock?'':`<details ${S.encEdit?'open':''}><summary>Editar pregunta y meta</summary><label class="fld"><span>Pregunta (sin ¿ al inicio, como en los copys)</span><textarea data-pf="q">${esc(p.q)}</textarea></label><label class="fld"><span>Meta de cracks</span><input class="in" type="number" inputmode="numeric" min="1" max="1000" data-pf="meta" value="${p.meta}"></label><div class="brow"><button class="btn sm dan" data-act="encreset">Poner en cero</button><button class="btn sm dan" data-act="delenc">Eliminar</button></div></details>`}`;
+  ${S.lock?'':`<details ${S.encEdit?'open':''}><summary>Editar pregunta y meta</summary><label class="fld"><span>Título del video (el gancho)</span><textarea data-pf="t">${esc(p.t||'')}</textarea></label><label class="fld"><span>Lo que le preguntas a cada crack</span><textarea data-pf="say">${esc(p.say||'')}</textarea></label><label class="fld"><span>Pregunta del tablero (sin ¿ al inicio)</span><textarea data-pf="q">${esc(p.q)}</textarea></label><label class="fld"><span>Meta de cracks</span><input class="in" type="number" inputmode="numeric" min="1" max="1000" data-pf="meta" value="${p.meta}"></label><div class="brow"><button class="btn sm dan" data-act="encreset">Poner en cero</button><button class="btn sm dan" data-act="delenc">Eliminar</button></div></details>`}`;
 }
 function renderEncHead(){const p=enc(S.pid),h=$('#ench');if(!p||!h)return;const t=encTot(p.id);h.innerHTML=`<div class="encn"><b>${t}</b><span>de ${p.meta} cracks</span></div><div class="evprog"><b style="width:${Math.min(100,t*100/(p.meta||100))}%"></b></div>`}
 function renderEncList(){
@@ -906,14 +920,14 @@ function drawRec(){
    body=top('<div class="prog">Fin del reto</div>')+`
    <div class="rcard"><div class="rend">
    ${ev?`<div class="q2">¿Cómo quedó este video?</div><div class="rate3">${RATE.map(([k,l])=>`<button class="btn ${k} ${r===k?'on':''}" data-act="rrate" data-r="${k}">${l}</button>`).join('')}</div>
-   <input class="in" id="rnote" placeholder="Nombre del crack o nota (opcional)" value="${esc(tk&&tk.note||'')}" enterkeyhint="done" autocomplete="off">`:'<h2>Reto terminado</h2>'}
-   <button class="btn pri" data-act="rr">Otra persona ▶</button>
+   <input class="in" id="rnote" placeholder="Nombre del crack o nota (opcional)" value="${esc(tk&&tk.note||'')}" enterkeyhint="done" autocomplete="off">
+   <button class="btn pri" data-act="rsave">💾 Guardar</button>`:'<h2>Reto terminado</h2>'}
+   <button class="btn" data-act="rr">Otra persona ▶</button>
    <div class="brow"><button class="btn" data-act="rp">‹ Volver</button><button class="btn" data-act="rpl">Placas</button><button class="btn" data-act="rx">Salir</button></div></div></div>`}
   else{const it=L[R.i],o=it.o,col=TC[tier(it.pct)],u=S.urls[o.ph],m=c.mode,ap=m==='apodo';
    const ans=ap?(o.a||'—'):o.n,sub=ap?o.n:(m==='jugador'?o.a:'');
    let inner;
-   if(m==='trayectoria'&&!R.rev){const cl=clubs(o.tr),n=cl.length,cols=n<=3?1:n<=6?2:n<=9?3:4,rows=Math.max(1,Math.ceil(n/cols));
-    inner=n?`<div class="crg c${cols}" style="grid-template-rows:repeat(${rows},minmax(0,1fr))">${cl.map((x,j)=>{const r=crestRef(x),uu=r&&S.urls[r];return`<div class="crt"><b>${j+1}</b>${uu?`<img src="${esc(uu)}" alt="">`:`<span>${esc(noFlag(x))}</span>`}</div>`}).join('')}</div>`:'<div class="noimg">?</div>'}
+   if(m==='trayectoria'&&!R.rev){const cl=clubs(o.tr);inner=cl.length?crestGrid(cl):'<div class="noimg">?</div>'}
    else if(u&&m==='detalle'&&(!R.rev||R.anim))inner=`<div class="dwr" id="dwr"><img id="rimg" class="dimg" src="${esc(u)}" alt="" style="${detStyle(o)}"></div>`;
    else if(u)inner=`<img id="rimg" class="${m==='trayectoria'?'fadein':''}" src="${esc(u)}" alt="" style="${imgStyle(m==='detalle'?FULL:o)}">`;
    else inner='<div class="noimg">?</div>';
@@ -929,6 +943,13 @@ function drawRec(){
   const rf=$('#rf');if(rf)rf.style.setProperty('--bh',Math.round(rf.clientWidth*DBAND)+'px');
   const nt=$('#rnote');if(nt)nt.addEventListener('change',()=>rateTake(null,nt.value.trim()));
   if(R.anim){R.anim=false;revealDet()}
+}
+function crestGrid(cl){
+  const n=cl.length,cols=n<=3?1:n<=6?2:n<=9?3:4,rows=Math.ceil(n/cols);
+  const tile=(x,j)=>{const r=crestRef(x),uu=r&&S.urls[r];return`<div class="crt"><b>${j+1}</b>${uu?`<img src="${esc(uu)}" alt="">`:`<span>${esc(noFlag(x))}</span>`}</div>`};
+  if(cols===1)return`<div class="crg" style="grid-template-columns:minmax(0,1fr);grid-template-rows:${cl.map(()=>'minmax(0,1fr)').join(' 24px ')};row-gap:2px">${cl.map((x,j)=>tile(x,j)+(j<n-1?'<div class="cra">↓</div>':'')).join('')}</div>`;
+  const cells=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const j=r*cols+c;cells.push(j<n?tile(cl[j],j):'<div></div>');if(c<cols-1)cells.push(j+1<n?'<div class="cra">→</div>':'<div></div>')}
+  return`<div class="crg" style="grid-template-columns:${Array(cols).fill('minmax(0,1fr)').join(' 22px ')};grid-template-rows:repeat(${rows},minmax(0,1fr));column-gap:2px">${cells.join('')}</div>`;
 }
 /* el detalle se abre: la franja crece y la foto se aleja hasta verse completa */
 function revealDet(){
@@ -976,10 +997,12 @@ function check(x,cx,cy,s,col){x.save();x.strokeStyle=col;x.lineWidth=s*.22;x.lin
 function cross(x,cx,cy,s,col){x.save();x.strokeStyle=col;x.lineWidth=s*.22;x.lineCap='round';x.beginPath();x.moveTo(cx-s*.33,cy-s*.33);x.lineTo(cx+s*.33,cy+s*.33);x.moveTo(cx+s*.33,cy-s*.33);x.lineTo(cx-s*.33,cy+s*.33);x.stroke();x.restore()}
 function detDraw(x,im,X,Y,W,H,o){const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw)return;const dw=W*(o.z||1),dh=dw*ih/iw;x.imageSmoothingQuality='high';x.drawImage(im,X+W/2-dw*o.cx/100,Y+H/2-dh*o.cy/100,dw,dh)}
 async function drawCrests(x,L,X,Y,W,H){
-  const n=L.length,cols=n<=3?n:n<=4?2:n<=6?3:4,rows=Math.ceil(n/cols),gap=12,tw=(W-(cols-1)*gap)/cols,th=(H-(rows-1)*gap)/rows,s=Math.min(tw,th);
-  const x0=X+(W-(cols*s+(cols-1)*gap))/2,y0=Y+(H-(rows*s+(rows-1)*gap))/2;
+  const n=L.length,ga=44,gy=16;let cols=1,s=0;for(let k=1;k<=n;k++){const rw=Math.ceil(n/k),z=Math.min((W-(k-1)*ga)/k,(H-(rw-1)*gy)/rw);if(z>s){s=z;cols=k}}
+  const rows=Math.ceil(n/cols),gap=ga;
+  const x0=X+(W-(cols*s+(cols-1)*ga))/2,y0=Y+(H-(rows*s+(rows-1)*gy))/2;
   const ims=await Promise.all(L.map(nm=>{const r=crestRef(nm),u=r&&S.urls[r];return u?loadImg(u).catch(()=>null):Promise.resolve(null)}));
-  L.forEach((nm,i)=>{const cx=x0+(i%cols)*(s+gap),cy=y0+Math.floor(i/cols)*(s+gap),im=ims[i];
+  L.forEach((nm,i)=>{const cx=x0+(i%cols)*(s+gap),cy=y0+Math.floor(i/cols)*(s+gy),im=ims[i];
+    if(i<n-1&&(i%cols)<cols-1){const ax=cx+s+ga/2,ay=cy+s/2;x.beginPath();x.moveTo(ax-9,ay-14);x.lineTo(ax+9,ay);x.lineTo(ax-9,ay+14);x.closePath();x.fillStyle='#1FC6FF';x.fill()}
     rr(x,cx,cy,s,s,Math.min(24,s*.16));x.fillStyle='#F6F2EA';x.fill();
     if(im&&im.naturalWidth){const p=s*.13,b=s-2*p,k=Math.min(b/im.naturalWidth,b/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;x.imageSmoothingQuality='high';x.drawImage(im,cx+(s-dw)/2,cy+(s-dh)/2,dw,dh)}
     else{const t=noFlag(nm).toUpperCase(),fs=Math.max(14,Math.round(s*.17));x.fillStyle='#061C35';x.textAlign='center';x.textBaseline='middle';x.font=`800 ${fs}px ${FF}`;const ls=wrapText(x,t,s-16,3);ls.forEach((l,j)=>x.fillText(l,cx+s/2,cy+s/2+(j-(ls.length-1)/2)*fs*1.05))}
@@ -1053,9 +1076,13 @@ async function drawPlaca(c,L,pos,mode,S2){
   // foto o trayectoria
   const fx=240,fy=902,fw=600,fh=470,fc=ok?GR:CE,showClubs=md==='trayectoria'&&!ok;
   let im=null;if(!showClubs){const u=S.urls[o.ph];if(u){try{im=await loadImg(u)}catch(e){im=null}}}
+  if(showClubs){const cl=clubs(o.tr);rr(x,60,876,960,436,38);x.fillStyle='#0A2A4A';x.fill();x.lineWidth=8;x.strokeStyle=CE;x.stroke();
+    if(cl.length)await drawCrests(x,cl,84,926,912,368);
+    x.beginPath();x.arc(84,892,40,0,Math.PI*2);x.fillStyle=CE;x.fill();x.lineWidth=7;x.strokeStyle=DP;x.stroke();x.fillStyle=DP;x.font=`800 48px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(pos+1),84,895)}
+  else{
   rr(x,fx,fy,fw,fh,38);x.fillStyle='#0A2A4A';x.fill();
   x.save();rr(x,fx,fy,fw,fh,38);x.clip();
-  if(showClubs){const cl=clubs(o.tr);if(cl.length)await drawCrests(x,cl,fx+14,fy+58,fw-28,fh-58-62);else{x.fillStyle='rgba(31,198,255,.5)';x.font=`800 260px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',540,1130)}}
+  if(false){const cl=clubs(o.tr);if(cl.length)await drawCrests(x,cl,fx+14,fy+58,fw-28,fh-58-62);else{x.fillStyle='rgba(31,198,255,.5)';x.font=`800 260px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',540,1130)}}
   else if(im&&md==='detalle'&&!ok){const bh=fw*DBAND,by=fy+fh/2-bh;x.save();x.beginPath();x.rect(fx,by,fw,bh*2);x.clip();detDraw(x,im,fx,fy,fw,fh,o);x.restore();x.save();x.setLineDash([14,10]);x.lineWidth=4;x.strokeStyle='rgba(221,166,44,.95)';x.beginPath();x.moveTo(fx,by);x.lineTo(fx+fw,by);x.moveTo(fx,by+bh*2);x.lineTo(fx+fw,by+bh*2);x.stroke();x.restore()}
   else if(im)cover(x,im,fx,fy,fw,fh,md==='detalle'?FULL:o);
   else{x.fillStyle='rgba(31,198,255,.5)';x.font=`800 260px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',540,1130)}
@@ -1063,7 +1090,7 @@ async function drawPlaca(c,L,pos,mode,S2){
   rr(x,fx,fy,fw,fh,38);x.lineWidth=10;x.strokeStyle=fc;x.stroke();
   // número de turno
   x.beginPath();x.arc(fx+10,fy+10,44,0,Math.PI*2);x.fillStyle=CE;x.fill();x.lineWidth=7;x.strokeStyle=DP;x.stroke();
-  x.fillStyle=DP;x.font=`800 52px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(pos+1),fx+10,fy+13);
+  x.fillStyle=DP;x.font=`800 52px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(pos+1),fx+10,fy+13);}
   // porcentaje (aquí pones tú el ✓ o la ✗ en CapCut)
   const tc=TC[tier(p)];rr(x,400,1322,280,104,52);x.fillStyle=tc;x.fill();x.lineWidth=7;x.strokeStyle=DP;x.stroke();
   x.font=`800 86px ${FF}`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle=DP;x.lineJoin='round';x.strokeText(p+'%',540,1378);x.fillStyle='#fff';x.fillText(p+'%',540,1378);
@@ -1428,7 +1455,9 @@ document.addEventListener('click',async e=>{
     case'phcrop':{const I=phInfo();if(I&&I.c)openCrop(I.c,PH.k,PH.oid);break}
     case'phrm':{const I=phInfo();if(!I)break;if(I.crest){const cr=crestOf(PH.name);if(cr){cr.ph='';saveCrest(cr)}}else{I.o.ph='';save(I.c)}drawPhoto();break}
     case'redit':{const R=S.rec;if(!R||R.i<0||R.i>=R.list.length)break;const it=R.list[R.i];openPhoto({kind:'o',cid:R.cid,k:it.k,oid:it.o.id});break}
-    case'rrate':rateTake(t.dataset.r,null);drawRec();break;
+    case'rrate':{const nt=$('#rnote');rateTake(t.dataset.r,nt?nt.value.trim():null);drawRec();break}
+    case'rsave':{const R=S.rec,nt=$('#rnote');if(!R)break;const tk0=S.takes.find(x=>x.id===R.tid);if(!tk0||!tk0.r){toast('Elige 🔥 Editar, 👍 Posible o 👎 No va');break}rateTake(null,nt?nt.value.trim():tk0.note);toast('Guardado ✓ Lo ves en «Grabados»',2600);recExit();break}
+    case'takes':S.view='takes';render();scrollTo(0,0);break;
     case'links':openLinks();break;
     case'lgo':runLinks();break;
     case'crests':if(c)openCrests(c);break;
@@ -1453,7 +1482,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;const a=t.dataset.act;
   if(a==='import'&&t.files[0]){await doImport(t.files[0]);t.value='';return}
   if(t.dataset.ef){const ev=evOf(S.ev);if(ev){ev[t.dataset.ef]=t.value.trim()||(t.dataset.ef==='emoji'?'🏆':t.dataset.ef==='name'?'Evento':'');saveEv(ev);render()}return}
-  if(t.dataset.pf){const p=enc(S.pid);if(p){if(t.dataset.pf==='meta')p.meta=clamp(parseInt(t.value,10)||100,1,1000);else p.q=t.value.trim()||p.q;saveEnc(p);const qe=$('.encq');if(qe)qe.textContent=p.q;renderEncHead()}return}
+  if(t.dataset.pf){const p=enc(S.pid);if(p){if(t.dataset.pf==='meta')p.meta=clamp(parseInt(t.value,10)||100,1,1000);else if(t.dataset.pf==='q')p.q=t.value.trim()||p.q;else p[t.dataset.pf]=t.value.trim();saveEnc(p);const qe=$('.encq');if(qe)qe.textContent=p.q;renderEncHead()}return}
   if(a==='phfile'&&t.files&&t.files[0]){const f=t.files[0];t.value='';await phSet(f);return}
   if(t.dataset.tf){const tk=S.takes.find(x=>x.id===t.dataset.t);if(tk){tk.note=t.value.trim();saveTake(tk)}return}
   const c=cat(S.cid);if(!c)return;const k=+t.dataset.k;
