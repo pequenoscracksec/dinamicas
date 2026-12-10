@@ -52,12 +52,13 @@ textarea{resize:vertical;min-height:64px}
 <style>
 .hdr{position:relative;overflow:hidden;background:var(--nv);border-bottom:3px solid var(--ce)}
 .hdr svg.pitch{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
-.hin{position:relative;max-width:560px;margin:0 auto;padding:16px 14px 18px;display:flex;gap:12px;align-items:center}
-.hin img{width:74px;height:78px;flex:none;object-fit:contain}.hin>div{flex:1}
+.hin{position:relative;max-width:560px;margin:0 auto;padding:8px 14px 9px;display:flex;gap:10px;align-items:center}
+.hin img{width:44px;height:46px;flex:none;object-fit:contain}.hin>div{flex:1}
 #inst{flex:none;align-self:center}
-.hin h1{margin:0;font:800 32px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
-.hin p{margin:5px 0 0;color:var(--ce);font:600 18px/1.15 "Barlow Condensed",sans-serif}
-.sync{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;font:600 13px/1.3 Barlow,sans-serif;background:rgba(246,242,234,.1);color:var(--mut)}
+.hin h1{margin:0;font:800 23px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.hin>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hin p{display:none;margin:5px 0 0;color:var(--ce);font:600 18px/1.15 "Barlow Condensed",sans-serif}
+.sync{display:inline-block;margin-top:0;padding:2px 9px;border-radius:999px;font:600 13px/1.3 Barlow,sans-serif;background:rgba(246,242,234,.1);color:var(--mut)}
 .sync.ok{background:rgba(34,197,94,.16);color:#a7f3c4}.sync.warn{background:rgba(221,166,44,.18);color:#f6d58a}
 </style>
 <header class="hdr">
@@ -71,6 +72,7 @@ textarea{resize:vertical;min-height:64px}
 .evc{flex:none;display:inline-flex;align-items:center;min-height:42px;padding:6px 14px;border-radius:999px;border:2px solid var(--ln);background:rgba(0,184,242,.08);font:700 18px/1 "Barlow Condensed",sans-serif;white-space:nowrap;cursor:pointer;color:var(--cr)}
 .evc.on{background:var(--cr);color:var(--dp);border-color:var(--cr)}
 .evc.add{border-style:dashed}
+.evi{display:inline-grid;place-items:center;margin-right:2px}.evi img{width:24px;height:24px;object-fit:contain}
 .evh{margin-top:12px;background:var(--nv);border:2px solid var(--ce);border-radius:22px;padding:14px}
 .evh .inf{margin:6px 0 0;color:var(--mut);font-size:15px}
 .evprog{height:8px;border-radius:4px;background:rgba(246,242,234,.15);overflow:hidden;margin:10px 0 4px}
@@ -277,15 +279,32 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .rtop{grid-template-columns:104px 1fr 104px}
 .rtl{display:flex;gap:6px;align-items:center}.rtr{display:flex;justify-content:flex-end}
 .ib.sm{width:40px;height:40px;font-size:17px}
-.evl{display:grid;gap:8px;margin-top:12px}
-.evr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:18px;border:2px solid var(--ln);background:var(--dp);color:inherit;cursor:pointer;font:inherit}
+.evl{display:grid;gap:10px;margin-top:10px}
+.evtop{display:flex;align-items:center;gap:10px}.evtop .inf{flex:1;margin:0!important}
+.evp{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;width:100%;margin:12px 0 0;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:rgba(0,184,242,.07);color:var(--cr);font:inherit;text-align:left;cursor:pointer}
+.evp .evprog{grid-column:1/-1;margin:0 0 4px}.evpl{font:600 15px/1.2 Barlow,sans-serif;color:var(--mut)}.evpl b{color:var(--cr);font-weight:800}
+.evpv{font:800 16px/1 "Barlow Condensed",sans-serif;color:var(--ce);text-transform:uppercase;letter-spacing:.03em}
+.evh .brow{margin-top:10px}
+.fbar{display:flex;gap:6px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}.fbar::-webkit-scrollbar{display:none}
+.fch{flex:none;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--ln);background:transparent;color:var(--cr);font:700 14px/1 Barlow,sans-serif;cursor:pointer}
+.fch.on{background:var(--ce);border-color:var(--ce);color:var(--dp)}.fch.srt{margin-left:auto;border-style:dashed}.fch.srt.on{background:var(--go);border-color:var(--go)}
+.evr{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px 11px 14px;border-radius:16px;border:1px solid rgba(0,184,242,.22);background:linear-gradient(135deg,#0B3460,#071F3B);color:inherit;cursor:pointer;font:inherit;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.evr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac,var(--ce))}
+.evr.ty-e{--ac:var(--go)}.evr.ty-v{--ac:var(--or)}.evr.dn{--ac:var(--g);border-color:rgba(34,197,94,.45)}.evr.del{opacity:.55}
+.tile{position:relative;flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--ac,var(--ce)) 18%,transparent);border:1px solid color-mix(in srgb,var(--ac,var(--ce)) 45%,transparent)}
+.tile img{width:34px;height:34px;object-fit:contain}
+.tile i{position:absolute;top:-7px;left:-7px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:var(--cr);color:var(--dp);font:800 13px/21px "Barlow Condensed",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #071F3B}
+.okb{flex:none;width:26px;height:26px;border-radius:50%;background:var(--g);color:#04210f;display:grid;place-items:center;font:800 15px/1 Barlow,sans-serif}
+.mvb{display:flex;flex-direction:column;gap:4px;flex:none}.mvb .btn{min-height:30px;width:40px;padding:0;font-size:14px}
 .evr.dn{border-color:rgba(34,197,94,.6)}
 .evr .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ce);color:var(--dp);display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif}
 .evr.dn .num{background:var(--g);color:#04210f}
 .evr .em{font-size:22px;flex:none}
 .evt{flex:1;min-width:0;display:grid}
-.evt b{font:800 19px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.evt small{color:var(--mut);font:600 14px/1.3 Barlow,sans-serif;margin-top:3px}
+.evt b{font:800 19px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evt small{color:var(--mut);font:600 13px/1.3 Barlow,sans-serif;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ihd .kick{margin:0;color:var(--ce);font:800 15px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ihd .em img{width:56px;height:56px;object-fit:contain}
 .evr .rt{font-size:20px;flex:none}.evr .chev{font-size:28px;line-height:1;color:var(--ce);flex:none}
 .ihd{text-align:center;padding:10px 6px 8px}.ihd .em{font-size:44px;line-height:1.1}
 .ihd h1{margin:6px 0 4px;font:800 28px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
@@ -650,8 +669,8 @@ function render(){
 }
 function evBar(){
   const e=S.ev&&evOf(S.ev);
-  if(S.lock&&e)return`<div class="evbar"><span class="evc on">🔒 ${esc(e.emoji)} ${esc(e.name)}</span><button class="evc" data-act="unlock">Desbloquear</button></div>`;
-  return`<div class="evbar"><button class="evc ${e?'':'on'}" data-act="ev" data-e="">📚 Banco</button>${S.evs.map(x=>`<button class="evc ${e&&e.id===x.id?'on':''}" data-act="ev" data-e="${esc(x.id)}">${esc(x.emoji)} ${esc(x.name)}</button>`).join('')}<button class="evc add" data-act="newev">+ Evento</button></div>`;
+  if(S.lock&&e)return`<div class="evbar"><span class="evc on">🔒 <span class="evi">${icoOf(e,'🏆')}</span> ${esc(e.name)}</span><button class="evc" data-act="unlock">Desbloquear</button></div>`;
+  return`<div class="evbar"><button class="evc ${e?'':'on'}" data-act="ev" data-e="">📚 Banco</button>${S.evs.map(x=>`<button class="evc ${e&&e.id===x.id?'on':''}" data-act="ev" data-e="${esc(x.id)}"><span class="evi">${icoOf(x,'🏆')}</span> ${esc(x.name)}</button>`).join('')}<button class="evc add" data-act="newev">+ Evento</button></div>`;
 }
 function vGate(){return`<section class="gate"><img src="logo.webp" alt=""><h2>Dinámicas PCEC</h2><p>Abre el link del equipo que te mandaron por WhatsApp. Si ya estás en la app instalada, pega aquí ese link o el código.</p><form id="gatef" autocomplete="off"><input class="in" id="gatein" placeholder="Link o código del equipo" aria-label="Link o código del equipo"><button class="btn pri" type="submit">Entrar</button></form></section>`}
 function bindGate(){const f=$('#gatef');if(!f)return;f.addEventListener('submit',async ev=>{ev.preventDefault();const c=codeFrom($('#gatein').value);if(!c){toast('Pega el link completo o el código');return}S.code=c;if(navigator.onLine!==false){try{const r=await api('din_docs?select=id&limit=1');if(!r||!r.length){S.code=null;toast('Ese código no es del equipo');return}}catch(e){}}setCode(c);setSync();render();sync();loadURLs().then(g=>{if(g)softRender()})})}
@@ -681,12 +700,12 @@ function vBanco(){
 }
 const isDone=(e,k)=>!!(e&&e.done&&e.done[k]);
 const itemTid=(e,k)=>('i-'+e.id+'-'+k).replace(/[^a-z0-9-]+/gi,'-').slice(0,90);
-const takesOf=(e,k)=>S.takes.filter(t=>t.ev===e.id&&t.k===k&&!t.one).sort((a,b)=>(a.at||0)-(b.at||0));
+const takesOf=(e,k)=>S.takes.filter(t=>t.ev===e.id&&t.k===k&&!t.one&&!t.del).sort((a,b)=>(a.at||0)-(b.at||0));
 function evGroups(e){const G=[],byC={};(e.items||[]).filter(itemOk).forEach(it=>{if(it.t==='r'){if(byC[it.c])byC[it.c].gs.push(it.g);else{byC[it.c]={t:'r',c:it.c,gs:[it.g]};G.push(byC[it.c])}}else G.push({t:it.t,it})});G.forEach(g=>{if(g.gs)g.gs=[...new Set(g.gs)].sort((a,b)=>a-b)});return G}
 function itHead(i,em,title,q2){return`<div class="ith"><span class="num">${i+1}</span><span class="em">${esc(em)}</span><h2${q2?' class="q2"':''}>${esc(title)}</h2>${S.lock?'':`<button class="btn sm" data-act="evmv" data-i="${i}" data-d="-1" aria-label="Subir">↑</button><button class="btn sm" data-act="evmv" data-i="${i}" data-d="1" aria-label="Bajar">↓</button>`}</div>`}
 function doneBtn(e,k){const d=isDone(e,k);return`<button class="gbtn ${d?'on':''}" data-act="done" data-k="${esc(k)}">${d?'✓ Grabado':'Marcar grabado'}</button>`}
 function takeChips(e,k){return takesOf(e,k).map((t,j)=>`<button class="tk ${t.r||''}" data-act="take" data-t="${esc(t.id)}">${t.r?RLAB[t.r]+' ':''}${esc(short(t.note||('Toma '+(j+1)),22))}</button>`).join('')}
-function rate3(e,k){const t=S.takes.find(x=>x.id===itemTid(e,k)),r=t&&t.r;return`<div class="rate3">${RATE.map(([kk,l])=>`<button class="btn sm ${kk} ${r===kk?'on':''}" data-act="irate" data-k="${esc(k)}" data-r="${kk}">${l}</button>`).join('')}</div>`}
+function rate3(e,k){const t=S.takes.find(x=>x.id===itemTid(e,k)),r=t&&!t.del&&t.r;return`<div class="rate3">${RATE.map(([kk,l])=>`<button class="btn sm ${kk} ${r===kk?'on':''}" data-act="irate" data-k="${esc(k)}" data-r="${kk}">${l}</button>`).join('')}</div>`}
 function evRetoG(e,G,i){
   const c=cat(G.c),gs=G.gs,ck=x=>'r:'+c.id+':'+x;let sg=S.evg[c.id];
   if(!gs.includes(sg)){sg=gs.find(x=>!isDone(e,ck(x)));if(sg==null)sg=gs[0]}
@@ -714,35 +733,43 @@ function evVidG(e,G,i){
 const MODE_TXT={jugador:'Reto del 100%',trayectoria:'Trayectoria con escudos',detalle:'Reconócelo por el detalle',apodo:'Reto de apodos'};
 const gKey=g=>g.t==='r'?'c:'+g.c:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
 const gKeys=g=>g.t==='r'?g.gs.map(x=>'r:'+g.c+':'+x):[ik(g.it)];
-function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k));return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
+function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k)&&!t.del);return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
 const missAll=(c,g)=>(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
+const WHO=[['1','1 persona'],['24','2 a 4'],['5','5 o más']],WHOF={'1':'👤 1','24':'👥 2 a 4','5':'👥 5+'};
+const whoOf=(e,G)=>(e.who&&e.who[gKey(G)])||[];
+function whoTxt(w){const h=x=>w.includes(x);if(!w.length)return'';if(w.length===3)return'👥 Todos';if(h('1')&&h('24'))return'👥 1 a 4';if(h('24')&&h('5'))return'👥 2+';if(h('1')&&h('5'))return'👥 1 o 5+';return h('1')?'👤 1':h('24')?'👥 2 a 4':'👥 5+'}
+function icoOf(o,fb){const r=o&&o.ico&&crestRef(o.ico),u=r&&S.urls[r];return u?`<img src="${esc(u)}" alt="">`:esc((o&&o.emoji)||fb)}
+const MODE_SUB={jugador:'Reto del 100%',trayectoria:'Adivina por los escudos',detalle:'Solo se ve una franja de la cara',apodo:'Adivina por el apodo'};
 function evRow(e,G,i){
-  const ks=gKeys(G),nd=ks.filter(k=>isDone(e,k)).length,done=nd===ks.length;let em,title,sub;
-  if(G.t==='r'){const c=cat(G.c);em=c.emoji;title=c.hook||c.name;sub=(MODE_TXT[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
-  else if(G.t==='e'){const p=enc(G.it.e);em=p.emoji||'🗳️';title=p.t||p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} cracks`}
-  else{em='🎬';title=G.it.title||'Video';sub='Video libre'}
-  if(nd&&!done)sub+=` · ${nd}/${ks.length} grabados`;
-  const rt=bestRate(e,ks);
-  return`<button class="evr ${done?'dn':''}" data-act="item" data-k="${esc(gKey(G))}"><span class="num">${done?'✓':i+1}</span><span class="em">${esc(em)}</span><span class="evt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${rt?`<span class="rt">${rt}</span>`:''}<span class="chev">›</span></button>`;
+  const ks=gKeys(G),nd=ks.filter(k=>isDone(e,k)).length,done=nd===ks.length;let ico,title,sub,ty=G.t;
+  if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name;sub=(MODE_SUB[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
+  else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} votos`}
+  else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';sub=String(G.it.desc||'').split(/\n/)[0].trim()||'Video libre'}
+  if(nd&&!done)sub=`${nd}/${ks.length} grabados · `+sub;
+  const w=whoTxt(whoOf(e,G));if(w)sub=w+' · '+sub;
+  const rt=bestRate(e,ks),cls=`evr ty-${ty} ${done?'dn':''}`;
+  const right=S.sort?`<span class="mvb"><button class="btn sm" data-act="evmv" data-i="${i}" data-d="-1" aria-label="Subir">▲</button><button class="btn sm" data-act="evmv" data-i="${i}" data-d="1" aria-label="Bajar">▼</button></span>`:`${rt?`<span class="rt">${rt}</span>`:''}${done?'<span class="okb">✓</span>':''}<span class="chev">›</span>`;
+  return`<div class="${cls}" ${S.sort?'':`role="button" tabindex="0" data-act="item" data-k="${esc(gKey(G))}"`}><span class="tile">${ico}<i>${i+1}</i></span><span class="evt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${right}</div>`;
 }
 function vEvent(e){
   const G=evGroups(e),keys=[].concat(...G.map(gKeys));
-  const nd=keys.filter(k=>isDone(e,k)).length,T=S.takes.filter(t=>t.ev===e.id&&keys.includes(t.k)),ne=T.filter(t=>t.r==='edit').length,nm=T.filter(t=>t.r==='maybe').length;
-  const head=`<section class="evh"><div class="ct"><span class="em">${esc(e.emoji)}</span><h2>${esc(e.name)}</h2>${S.lock?'':'<button class="btn sm ed" data-act="editev" aria-label="Editar evento">✏️</button>'}</div>${e.info?`<p class="inf">${esc(e.info)}</p>`:''}
-  <div class="evprog"><b style="width:${keys.length?nd*100/keys.length:0}%"></b></div><p class="inf" style="margin:0 0 ${S.lock?0:10}px">${nd} de ${keys.length} videos grabados${ne?` · 🔥 ${ne} para editar`:''}${nm?` · 👍 ${nm} posible${nm>1?'s':''}`:''}</p>
-  ${S.lock?'':`<div class="brow"><button class="btn sm pri" data-act="evpick">+ Juegos</button><button class="btn sm pri" data-act="evvid">+ Video</button><button class="btn sm" data-act="lock">🔒 Cancha</button></div>`}
-  <button class="btn sm" style="width:100%;margin-top:8px" data-act="takes">🎬 Grabados · ${S.takes.filter(t=>t.ev===e.id).length}</button></section>`;
-  const body=G.length?`<div class="evl">${G.map((g,i)=>evRow(e,g,i)).join('')}</div>`:`<p class="hint" style="text-align:left;margin-top:14px">Este evento todavía no tiene nada. Toca «+ Juegos» para elegir las dinámicas o «+ Video» para anotar otro video.</p>`;
-  return head+body+(S.lock?`<p class="hint" style="margin-top:18px">Modo cancha: en este celular solo se graba y se cuenta. Para editar, toca «Desbloquear» arriba.</p>`:'');
+  const nd=keys.filter(k=>isDone(e,k)).length,T=S.takes.filter(t=>t.ev===e.id&&keys.includes(t.k)&&!t.del),ne=T.filter(t=>t.r==='edit').length,nm=T.filter(t=>t.r==='maybe').length;
+  const head=`<section class="evh">${e.info||!S.lock?`<div class="evtop"><p class="inf">${esc(e.info||'')}</p>${S.lock?'':'<button class="btn sm ed" data-act="editev" aria-label="Editar evento">✏️</button>'}</div>`:''}
+  <button class="evp" data-act="takes"><span class="evprog"><b style="width:${keys.length?nd*100/keys.length:0}%"></b></span><span class="evpl"><b>${nd} de ${keys.length}</b> grabados${ne?` · 🔥 ${ne}`:''}${nm?` · 👍 ${nm}`:''}</span><span class="evpv">🎬 Ver ›</span></button>
+  ${S.lock?'':`<div class="brow"><button class="btn sm pri" data-act="evpick">+ Juegos</button><button class="btn sm pri" data-act="evvid">+ Video</button><button class="btn sm" data-act="lock">🔒 Cancha</button></div>`}</section>`;
+  const fbar=!G.length?'':S.sort?`<div class="fbar"><span class="hint" style="margin:0;text-align:left;flex:1;align-self:center">Sube lo más importante. El 1 se graba primero.</span><button class="fch srt on" data-act="sort">✓ Listo</button></div>`:`<div class="fbar">${[['','Todas']].concat(WHO).map(([k])=>`<button class="fch ${(S.who||'')===k?'on':''}" data-act="who" data-w="${k}">${k?WHOF[k]:'Todas'}</button>`).join('')}${S.lock?'':`<button class="fch srt" data-act="sort" aria-label="Ordenar">↕ Orden</button>`}</div>`;
+  const L=G.map((g,i)=>[g,i]).filter(([g])=>S.sort||!S.who||!whoOf(e,g).length||whoOf(e,g).includes(S.who));
+  const body=G.length?(L.length?`<div class="evl">${L.map(([g,i])=>evRow(e,g,i)).join('')}</div>`:'<p class="hint" style="margin-top:14px">Nada marcado para ese grupo. Ábrelo en una dinámica, en «Con quién se graba».</p>'):`<p class="hint" style="text-align:left;margin-top:14px">Este evento todavía no tiene nada. Toca «+ Juegos» para elegir las dinámicas o «+ Video» para anotar otro video.</p>`;
+  return head+fbar+body+(S.lock?`<p class="hint" style="margin-top:18px">Modo cancha: en este celular solo se graba y se cuenta. Para editar, toca «Desbloquear» arriba.</p>`:'');
 }
 function takeLabel(k){const a=k.split(':');if(a[0]==='r'){const c=cat(a[1]);return c?(c.hook||c.name)+(nGames(c)>1?' · Juego '+(+a[2]+1):''):'Dinámica'}if(a[0]==='e'){const p=enc(a[1]);return p?(p.t||p.q):'Encuesta'}const ev=evOf(S.ev),it=ev&&(ev.items||[]).find(x=>x.t==='v'&&x.id===a[1]);return it?it.title:'Video'}
 function vTakes(e){
   const T=S.takes.filter(t=>t.ev===e.id).sort((a,b)=>(b.at||0)-(a.at||0));
   const hora=t=>{const d=new Date(t.at||0);return d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'})+' '+d.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'})};
-  const sec=(r,tt)=>{const L=T.filter(t=>(t.r||'')===r);return L.length?`<div class="blk"><h3>${tt} · ${L.length}</h3><div class="evl" style="margin:0">${L.map(t=>`<button class="evr" data-act="take" data-t="${esc(t.id)}"><span class="em">${t.r?RLAB[t.r]:'⏺️'}</span><span class="evt"><b>${esc(takeLabel(t.k))}</b><small>${esc([t.note,hora(t)].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></button>`).join('')}</div></div>`:''};
+  const sec=(r,tt)=>{const L=r==='del'?T.filter(t=>t.del):T.filter(t=>!t.del&&(t.r||'')===r);return L.length?`<div class="blk"><h3>${tt} · ${L.length}</h3><div class="evl" style="margin:0">${L.map(t=>`<button class="evr ${t.del?'del':''}" data-act="take" data-t="${esc(t.id)}"><span class="em">${t.del?'🗑️':t.r?RLAB[t.r]:'⏺️'}</span><span class="evt"><b>${esc(takeLabel(t.k))}</b><small>${esc([t.note,hora(t)].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></button>`).join('')}</div></div>`:''};
   return`<div class="top"><button class="btn sm" data-act="evlist">‹ Evento</button><h2>Grabados</h2><span></span></div>
   <p class="hint" style="text-align:left">Aquí queda la lista de lo que grabaste y cómo lo calificaste. Los videos están en el carrete de fotos del celular que grabó.</p>
-  ${T.length?sec('edit','🔥 Para editar')+sec('maybe','👍 Posibles')+sec('','Sin calificar')+sec('no','👎 No van'):'<p class="hint" style="text-align:left">Todavía no hay nada. Al terminar un reto, califícalo y toca 💾 Guardar.</p>'}`;
+  ${T.length?sec('edit','🔥 Para editar')+sec('maybe','👍 Posibles')+sec('','Sin calificar')+sec('no','👎 No van')+sec('del','🗑️ Borrados'):'<p class="hint" style="text-align:left">Todavía no hay nada. Al terminar un reto, califícalo y toca 💾 Guardar.</p>'}`;
 }
 function stepsFor(m){
   const mid={jugador:'Sale la foto del 100%: el crack dice quién es. Toca 👁 para mostrar la respuesta y › para pasar al siguiente.',
@@ -751,6 +778,7 @@ function stepsFor(m){
     apodo:'Sale el apodo: el crack dice de quién es. 👁 muestra la foto y el nombre.'}[m]||'';
   return['Pon al crack frente a la cámara con el celular de la app en la mano o en el trípode.','Toca Iniciar ▶ y di la frase de inicio.',mid,'Sigue así hasta el 10%. Al final califica el video: 🔥 Editar, 👍 Posible o 👎 No va.'];
 }
+function whoBlk(e,g){if(S.lock)return'';const w=whoOf(e,g),k=gKey(g);return`<div class="blk"><h3>Con quién se graba</h3><div class="chips">${WHO.map(([x,l])=>`<button class="gbtn ${w.includes(x)?'on':''}" data-act="whoset" data-g="${esc(k)}" data-w="${x}">${w.includes(x)?'✓ ':''}${l}</button>`).join('')}</div></div>`}
 function vItem(e,key){
   const G=evGroups(e),i=G.findIndex(g=>gKey(g)===key);
   if(i<0){S.view='home';S.it=null;return vHome()}
@@ -763,27 +791,27 @@ function vItem(e,key){
     const k=ck(sg),cid=esc(c.id);
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
-    return top+`<section class="ihd"><div class="em">${esc(c.emoji)}</div><h1>${esc(c.hook||c.name)}</h1><p class="inf">${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)</p></section>
+    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button><button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">Iniciar ▶</button></div>
     <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
     <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
-    <div class="blk"><h3>Estado${gs.length>1?` del Juego ${sg+1}`:''}</h3><div class="chips">${doneBtn(e,k)}${tk}</div>${tk?'':'<p class="hint" style="text-align:left;margin:8px 0 0">Cuando termines de grabar, la calificación aparece aquí.</p>'}</div>${move}`;
+    <div class="blk"><h3>Estado${gs.length>1?` del Juego ${sg+1}`:''}</h3><div class="chips">${doneBtn(e,k)}${tk}</div>${tk?'':'<p class="hint" style="text-align:left;margin:8px 0 0">Cuando termines de grabar, la calificación aparece aquí.</p>'}</div>${whoBlk(e,g)}${move}`;
   }
   if(g.t==='e'){
     const p=enc(g.it.e),t=encTot(p.id),k=ks[0],pid=esc(p.id);
-    return top+`<section class="ihd"><div class="em">${esc(p.emoji||'🗳️')}</div><h1>${esc(p.t||p.q)}</h1><p class="inf">Encuesta · ${t} de ${p.meta} cracks</p></section>
+    return top+`<section class="ihd"><div class="em">${esc(p.emoji||'🗳️')}</div>${p.name?`<p class="kick">${esc(p.name)}</p>`:''}<h1>${esc(p.t||p.q)}</h1><p class="inf">Encuesta · ${t} de ${p.meta} cracks</p></section>
     <div class="cbtn${S.lock?' two':''}"><button class="btn" data-act="tablero" data-p="${pid}">Tablero</button>${S.lock?'':`<button class="btn" data-act="encplacas" data-p="${pid}">Placas</button>`}<button class="btn pri" data-act="contar" data-p="${pid}">Contar ▶</button></div>
     <div class="blk"><h3>Lo que le preguntas a cada crack</h3><p class="frase2">«${esc(p.say||p.q)}»</p></div>
     <div class="blk"><h3>Cómo se graba</h3><ol><li>Hazle la pregunta a cada crack frente a la cámara.</li><li>En Contar ▶, toca la respuesta que dio. Solo cuentan votos reales.</li><li>El Tablero muestra el resultado y cuántos cracks votaron.</li></ol></div>
-    <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>${move}`;
+    <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>${whoBlk(e,g)}${move}`;
   }
   const it=g.it,k=ks[0],u=safeUrl(it.url),lines=String(it.desc||'').split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(Boolean);
-  return top+`<section class="ihd"><div class="em">🎬</div><h1>${esc(it.title||'Video')}</h1><p class="inf">Video libre</p></section>
+  return top+`<section class="ihd"><div class="em">${esc(it.emoji||'🎬')}</div><h1>${esc(it.title||'Video')}</h1><p class="inf">Video libre</p></section>
   ${lines.length?`<div class="blk"><h3>Qué grabar</h3>${lines.length>1?`<ul>${lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(lines[0])}</p>`}</div>`:''}
   ${u?`<div class="cbtn"><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">🔗 Abrir link</a></div>`:''}
   <div class="blk"><h3>Estado</h3><div class="chips" style="margin-bottom:10px">${doneBtn(e,k)}</div>${rate3(e,k)}</div>
-  ${S.lock?'':`<button class="btn" style="width:100%" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar este video</button>`}${move}`;
+  ${whoBlk(e,g)}${S.lock?'':`<button class="btn" style="width:100%" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar este video</button>`}${move}`;
 }
 function vPrep(c){
   const m=c.mode||'jugador',ap=m==='apodo',g=c.game||0,ng=nGames(c);
@@ -883,7 +911,8 @@ function saveVid(id){
   it.title=T||short(D||U,40);it.desc=D;it.url=U;saveEv(e);closeSheet();toast(id?'Video guardado':'Video agregado al evento');
 }
 function openTake(id){
-  const t=S.takes.find(x=>x.id===id);if(!t)return;const e=evOf(t.ev),L=e?takesOf(e,t.k):[],j=L.indexOf(t);
+  const t=S.takes.find(x=>x.id===id);if(!t)return;
+  if(t.del){sheetEl().innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Toma borrada</h3><p class="hint" style="text-align:left">${esc(takeLabel(t.k))}${t.note?' · '+esc(t.note):''}</p><div class="brow" style="margin-top:12px"><button class="btn" data-act="tres" data-t="${esc(id)}">↩ Recuperar</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`;return}const e=evOf(t.ev),L=e?takesOf(e,t.k):[],j=L.indexOf(t);
   sheetEl().innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Toma ${j+1}</h3>
   <div class="rate3">${RATE.map(([k,l])=>`<button class="btn ${k} ${t.r===k?'on':''}" data-act="trate" data-t="${esc(id)}" data-r="${k}">${l}</button>`).join('')}</div>
   <label class="fld"><span>Nombre del crack o nota</span><input class="in" data-tf="note" data-t="${esc(id)}" value="${esc(t.note||'')}" autocomplete="off"></label>
@@ -1400,6 +1429,9 @@ document.addEventListener('click',async e=>{
     case'home':S.view=S.it&&S.ev?'item':'home';S.cid=null;S.pid=null;render();scrollTo(0,0);break;
     case'item':S.it=t.dataset.k;S.view='item';render();scrollTo(0,0);break;
     case'evlist':S.it=null;S.view='home';render();scrollTo(0,0);break;
+    case'who':S.who=t.dataset.w;S.sort=false;render();break;
+    case'sort':S.sort=!S.sort;render();break;
+    case'whoset':{const ev=evOf(S.ev);if(!ev)break;ev.who=ev.who||{};const k=t.dataset.g,w=new Set(ev.who[k]||[]);w.has(t.dataset.w)?w.delete(t.dataset.w):w.add(t.dataset.w);ev.who[k]=WHO.map(x=>x[0]).filter(x=>w.has(x));saveEv(ev);render();break}
     case'prep':S.view='prep';S.cid=t.dataset.c;gotoGame(cat(S.cid),t.dataset.g);render();scrollTo(0,0);break;
     case'placas':S.view='placas';S.cid=t.dataset.c;gotoGame(cat(S.cid),t.dataset.g);render();scrollTo(0,0);break;
     case'start':if(c){gotoGame(c,t.dataset.g);startRec(c)}break;
@@ -1446,7 +1478,8 @@ document.addEventListener('click',async e=>{
     case'irate':{const ev=evOf(S.ev);if(!ev)break;const k2=t.dataset.k,id=itemTid(ev,k2);let tk=S.takes.find(x=>x.id===id);if(!tk){tk={id,ev:ev.id,k:k2,at:Date.now(),r:'',note:'',one:true};S.takes.push(tk)}tk.r=tk.r===t.dataset.r?'':t.dataset.r;saveTake(tk);markDone(tk);render();break}
     case'take':openTake(t.dataset.t);break;
     case'trate':{const tk=S.takes.find(x=>x.id===t.dataset.t);if(tk){tk.r=tk.r===t.dataset.r?'':t.dataset.r;saveTake(tk);markDone(tk);openTake(tk.id)}break}
-    case'tdel':{const tk=S.takes.find(x=>x.id===t.dataset.t);if(tk&&confirmTap('tdel'+tk.id,'Toca «Borrar toma» otra vez para borrarla')){S.takes=S.takes.filter(x=>x!==tk);delDoc('t',tk.id);closeSheet()}break}
+    case'tdel':{const tk=S.takes.find(x=>x.id===t.dataset.t);if(tk&&confirmTap('tdel'+tk.id,'Toca «Borrar toma» otra vez para borrarla')){tk.del=Date.now();saveTake(tk);const ev=evOf(tk.ev);if(ev&&ev.done&&ev.done[tk.k]&&!S.takes.some(x=>x.ev===tk.ev&&x.k===tk.k&&!x.del&&x.r&&x.r!=='no')){delete ev.done[tk.k];saveEv(ev)}closeSheet();toast('Toma borrada. Queda en «Grabados» como borrada');render()}break}
+    case'tres':{const tk=S.takes.find(x=>x.id===t.dataset.t);if(tk){delete tk.del;saveTake(tk);markDone(tk);closeSheet();toast('Toma recuperada');render()}break}
     /* fotos, links y escudos */
     case'phpaste':phPaste();break;
     case'phsearch':{const I=phInfo();if(I)window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(I.q.trim()),'_blank','noopener');break}
