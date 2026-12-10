@@ -592,7 +592,8 @@ function loadPack(PACK){
   if(!packP[PACK])packP[PACK]=(async()=>{
     try{
       if(!S.code||!(window.crypto&&crypto.subtle))return 0;
-      const r=await fetch(PACK);if(!r.ok)return 0;const buf=new Uint8Array(await r.arrayBuffer());
+      const hb=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pk:'+S.code)));const hh=[...hb].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,12);
+      let r=await fetch(PACK.replace('.pack','.'+hh+'.pack')).catch(()=>null);if(!r||!r.ok||!/octet|pack|binary/.test(r.headers.get('content-type')||'octet'))r=await fetch(PACK);if(!r.ok)return 0;const buf=new Uint8Array(await r.arrayBuffer());
       if(String.fromCharCode(...buf.slice(0,5))!=='PCEC1')return 0;
       const salt=buf.slice(5,21),iv=buf.slice(21,33),ct=buf.slice(33);
       const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(S.code),'PBKDF2',false,['deriveKey']);
