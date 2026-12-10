@@ -1,5 +1,5 @@
 /* Dinámicas PCEC · funciona sin señal: la app queda guardada en el celular */
-const V='din-v4-008';
+const V='din-v4-009';
 const SHELL=['./','index.html','manifest.webmanifest','logo.webp','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','jszip.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('din-v')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -59,11 +59,13 @@ textarea{resize:vertical;min-height:64px}
 .hin>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hin p{display:none;margin:5px 0 0;color:var(--ce);font:600 18px/1.15 "Barlow Condensed",sans-serif}
 .sync{display:inline-block;margin-top:0;padding:2px 9px;border-radius:999px;font:600 13px/1.3 Barlow,sans-serif;background:rgba(246,242,234,.1);color:var(--mut)}
+.sync.tb{border:0;cursor:pointer;background:rgba(0,184,242,.18);color:var(--cr);font:700 13px/1.3 Barlow,sans-serif}
+.tm{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(0,184,242,.15);font:600 15px/1.3 Barlow,sans-serif}.tm:last-child{border:0}.tm small{color:var(--mut);font-weight:600;text-align:right}
 .sync.ok{background:rgba(34,197,94,.16);color:#a7f3c4}.sync.warn{background:rgba(221,166,44,.18);color:#f6d58a}
 </style>
 <header class="hdr">
 <svg class="pitch" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#00B8F2" stroke-width="1"><rect x="6" y="6" width="388" height="108" rx="6"/><line x1="200" y1="6" x2="200" y2="114"/><circle cx="200" cy="60" r="26"/><rect x="6" y="34" width="34" height="52"/><rect x="360" y="34" width="34" height="52"/></g></svg>
-<div class="hin"><img src="logo.webp" alt="Pequeños Cracks EC"><div><h1>Dinámicas PCEC</h1><p>Todos los juegos, listos para la cancha.</p><span id="sync" class="sync">Cargando…</span></div><button id="inst" class="btn sm pri" data-act="install" hidden>Instalar</button></div>
+<div class="hin"><img src="logo.webp" alt="Pequeños Cracks EC"><div><h1>Dinámicas PCEC</h1><p>Todos los juegos, listos para la cancha.</p><span id="sync" class="sync">Cargando…</span><span id="me" class="sync" hidden></span><button id="teamb" class="sync tb" data-act="team" hidden>👥 Equipo</button></div><button id="inst" class="btn sm pri" data-act="install" hidden>Instalar</button></div>
 </header>
 
 <style>
@@ -433,8 +435,28 @@ function delDoc(k,id){const key=COL[k]+':'+id;S.tomb[key]=Date.now();iput('kv','
 /* ---------- sincronización con el equipo ---------- */
 let syncing=false,again=false,kt=null;
 function kick(ms){clearTimeout(kt);kt=setTimeout(sync,ms==null?900:ms)}
+async function hola(){
+  if(!S.code||navigator.onLine===false||S.meAt>Date.now()-300000)return;S.meAt=Date.now();
+  try{const r=await api('rpc/din_hola',{method:'POST',body:{}});S.me=r?{...r,code:S.code}:null;try{localStorage.setItem('pcec-me',JSON.stringify(S.me))}catch(e){}}catch(e){S.meAt=0}
+  showMe();
+}
+function showMe(){
+  if(S.me===undefined){try{S.me=JSON.parse(localStorage.getItem('pcec-me')||'null')}catch(e){S.me=null}}
+  if(S.me&&S.me.code!==S.code)S.me=null;const m=$('#me'),b=$('#teamb');if(m){m.hidden=!S.me;m.textContent=S.me?'👤 '+S.me.name:''}if(b)b.hidden=!(S.me&&S.me.admin);
+}
+const ago=t=>{if(!t)return'Nunca';const d=(Date.now()-new Date(t))/60000;if(d<2)return'Ahora';if(d<60)return'Hace '+Math.round(d)+' min';if(d<1440)return'Hace '+Math.round(d/60)+' h';return new Date(t).toLocaleDateString('es-EC',{weekday:'short',day:'numeric'})+' '+new Date(t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'})};
+const COLN={retos:'dinámica',eventos:'evento',encuestas:'encuesta',escudos:'escudo',tomas:'toma'};
+async function vTeamLoad(){
+  const a=$('#app');a.innerHTML=`<div class="top"><button class="btn sm" data-act="evlist">‹ Volver</button><h2>Equipo</h2><span></span></div><p class="hint">Cargando…</p>`;
+  let r=null;try{r=await api('rpc/din_equipo',{method:'POST',body:{}})}catch(e){}
+  if(S.view!=='team')return;
+  if(!r){a.innerHTML=`<div class="top"><button class="btn sm" data-act="evlist">‹ Volver</button><h2>Equipo</h2><span></span></div><p class="hint">Necesitas internet para ver esto.</p>`;return}
+  a.innerHTML=`<div class="top"><button class="btn sm" data-act="evlist">‹ Volver</button><h2>Equipo</h2><span></span></div>
+  <div class="blk"><h3>Quién entró</h3>${r.team.map(t=>`<div class="tm"><span>${t.admin?'⭐ ':''}${esc(t.name)}</span><small>${esc(ago(t.last))}</small></div>`).join('')}</div>
+  <div class="blk"><h3>Últimos cambios</h3>${r.log.length?r.log.map(l=>`<div class="tm"><span><b>${esc(l.who)}</b> ${esc(l.did)} ${esc(COLN[l.col]||'')} «${esc(short(l.what||'',34))}»</span><small>${esc(ago(l.at))}</small></div>`).join(''):'<p class="hint" style="text-align:left">Todavía no hay cambios desde que cada uno tiene su código.</p>'}</div>`;
+}
 async function sync(){
-  if(!S.code)return;
+  if(!S.code)return;hola();
   if(syncing){again=true;return}
   if(navigator.onLine===false){S.net='off';setSync();return}
   syncing=true;S.net='sync';setSync();
@@ -509,7 +531,7 @@ async function pullVotes(pid){
   if(!pid&&since&&since!==S.mark.v){S.mark.v=back(since);iput('kv','mark',S.mark)}
   return ch;
 }
-function setSync(){
+function setSync(){showMe();
   const el=$('#sync');if(!el)return;const n=S.out.size,pl=n===1?'':'s';let c='sync',t;
   if(!S.code){c+=' warn';t='Falta el código del equipo'}
   else if(navigator.onLine===false||S.net==='off'){c+=' warn';t=n?`Sin señal · ${n} cambio${pl} guardado${pl} aquí`:'Sin señal · todo guardado aquí'}
@@ -663,6 +685,7 @@ function render(){
   else if(S.view==='enc'&&enc(S.pid))a.innerHTML=vEnc(enc(S.pid));
   else if(S.view==='item'&&S.ev&&evOf(S.ev))a.innerHTML=vItem(evOf(S.ev),S.it);
   else if(S.view==='takes'&&S.ev&&evOf(S.ev))a.innerHTML=vTakes(evOf(S.ev));
+  else if(S.view==='team'){vTeamLoad();showMe();return}
   else{S.view='home';a.innerHTML=vHome()}
   if(S.view==='placas')drawAllPlacas(cat(S.cid));
   if(S.view==='enc')bindEnc();
@@ -1429,6 +1452,7 @@ document.addEventListener('click',async e=>{
     case'home':S.view=S.it&&S.ev?'item':'home';S.cid=null;S.pid=null;render();scrollTo(0,0);break;
     case'item':S.it=t.dataset.k;S.view='item';render();scrollTo(0,0);break;
     case'evlist':S.it=null;S.view='home';render();scrollTo(0,0);break;
+    case'team':S.view='team';S.it=null;render();scrollTo(0,0);break;
     case'who':S.who=t.dataset.w;S.sort=false;render();break;
     case'sort':S.sort=!S.sort;render();break;
     case'whoset':{const ev=evOf(S.ev);if(!ev)break;ev.who=ev.who||{};const k=t.dataset.g,w=new Set(ev.who[k]||[]);w.has(t.dataset.w)?w.delete(t.dataset.w):w.add(t.dataset.w);ev.who[k]=WHO.map(x=>x[0]).filter(x=>w.has(x));saveEv(ev);render();break}
