@@ -898,8 +898,9 @@ function igPosts(e){
   const a=e.from?isoMs(e.from+'T00:00:00-05:00')-864e5:0,b=e.to?isoMs(e.to+'T23:59:59-05:00')+7*864e5:Infinity;
   const inR=t=>t>=a&&t<=b;
   const fresh=S.igs.filter(p=>!ex.has(p.id)&&(lk.has(p.id)||man.has(p.id)||(re&&re.test(p.cap||'')&&inR(isoMs(p.ts))))).map(p=>{const o=man.get(p.id);return o&&!Array.isArray(p.col)&&o.idv!=null?Object.assign({},p,{idv:o.idv}):p});
-  const ids=new Set(S.igs.map(p=>p.id));
-  return fresh.concat(snap.filter(p=>!ids.has(p.id)));
+  const scOf=p=>p.sc||((String(p.link||'').match(/\/(?:p|reel|tv)\/([^/?#]+)/)||[])[1]||'');
+  const ids=new Set(S.igs.map(p=>p.id)),scs=new Set(S.igs.map(scOf).filter(Boolean));
+  return fresh.concat(snap.filter(p=>!ids.has(p.id)&&!scs.has(scOf(p))));
 }
 function colOf(e,p){
   if(Array.isArray(p.col)){const c=evCli(e),L=c?p.col.filter(x=>String(x.u||'').toLowerCase()===c):p.col;if(!L.length)return null;return L.some(x=>x.s==='accepted')?'ok':L.some(x=>x.s==='pending')?'pend':'no'}
