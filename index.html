@@ -418,7 +418,15 @@ html.iossa .updbar{top:calc(var(--sat) + 6px)}
 .pr .pt{color:var(--cr);text-decoration:none;min-width:0}
 .pr .pt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 15px/1.25 Barlow,sans-serif}
 .pr .pm{grid-column:2/-1;color:var(--mut);font:600 12px/1.4 Barlow,sans-serif}
-.capn b u,.kp b u,.pv b u{text-decoration:none;font-size:.56em;margin-left:3px;letter-spacing:0}
+.nets{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.nets span{padding:9px 6px;border-radius:12px;background:rgba(0,184,242,.08);border:1px solid rgba(0,184,242,.2);text-align:center;min-width:0}
+.nets small{display:block;color:var(--mut);font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.nets b{display:block;margin-top:5px;font:800 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.nwf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin:14px 0 2px}
+.nwf>b{grid-column:1/-1;font:800 16px/1.1 Barlow,sans-serif}.nwf>b small{color:var(--mut);font-weight:600;font-size:12px}
+.nwf label small{display:block;margin:0 0 4px;color:var(--mut);font:600 12px/1.2 Barlow,sans-serif}
+.nwf .in{min-height:42px;padding:8px 10px}
+.capn b u,.kp b u,.pv b u,.nets b u{text-decoration:none;font-size:.56em;margin-left:3px;letter-spacing:0}
 .pr .pv{text-align:right;white-space:nowrap}.pr .pv b{display:block;font:800 25px/1 "Barlow Condensed",sans-serif}.pr .pv small{display:block;margin-top:2px;color:var(--mut);font:600 11px/1 Barlow,sans-serif}
 .pr .tgs{grid-column:2/-1}
 .tg{display:inline-block;margin:2px 6px 0 0;padding:3px 9px;border-radius:999px;border:0;font:700 12px/1.35 Barlow,sans-serif;background:rgba(246,242,234,.1);color:var(--cr);cursor:pointer}
@@ -932,10 +940,20 @@ async function igSync(force){
 function igMaybe(){
   if(!S.code||S.igBusy)return;
   if(S.igTry&&Date.now()-S.igTry<5*60e3)return;
-  const age=S.igAt?Date.now()-isoMs(S.igAt):1e12;
-  if(age>60*60e3)igSync(false);else{S.igTry=Date.now();if(!S.igs)igLoad().then(ok=>{if(ok)softRender()})}
+  S.igTry=Date.now();
+  igLoad().then(ok=>{
+    if(ok&&(S.view==='sum'||S.view==='home'))softRender();
+    const age=S.igAt?Date.now()-isoMs(S.igAt):1e12;
+    if(age>75*60e3)igSync(false);
+  });
 }
 const igPost=(e,id)=>igPosts(e).find(p=>p.id===id);
+const NETS=[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']];
+function netTot(e,T){
+  const N=(e&&e.nets)||{},L=NETS.filter(([k])=>N[k]&&(+N[k].v||0)>0);
+  const ats=L.map(([k])=>N[k].at).filter(Boolean).sort((a,b)=>isoMs(a)-isoMs(b));
+  return{N,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
+}
 function igTot(P){const t={views:0,reach:0,inter:0,likes:0,comments:0,shares:0,saved:0};P.forEach(p=>{const m=p.m||{};t.views+=+m.views||0;t.reach+=+m.reach||0;t.inter+=+m.total_interactions||0;t.likes+=+m.likes||0;t.comments+=+m.comments||0;t.shares+=+m.shares||0;t.saved+=+m.saved||0});return t}
 const dDay=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'}).replace(/\./g,'')};
 const dTime=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false})};
@@ -963,9 +981,9 @@ function evRow(e,G,i){
 }
 function stCount(e){const G=evGroups(e),c={todo:0,grab:0,ed:0,pub:0};G.forEach(g=>gKeys(g).forEach(k=>c[stOf(e,k)]++));return c}
 function capsule(e){
-  const P=igPosts(e),T=igTot(P),c=stCount(e),seg=x=>c[x]?`<i class="s-${x}" style="flex:${c[x]}"></i>`:'';
+  const P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=stCount(e),seg=x=>c[x]?`<i class="s-${x}" style="flex:${c[x]}"></i>`:'',ok=P.length||NT.has;
   return`<button class="cap" data-act="sum"><span class="capk"><span class="ci">${icoOf(e,'🏆')}</span>Resumen del torneo<b>›</b></span>
-  <span class="capn"><span><b>${P.length?kN(T.views):'—'}</b><small>vistas en Instagram</small></span><span><b>${P.length?kN(T.reach):'—'}</b><small>alcance</small></span><span><b>${P.length?kN(T.inter):'—'}</b><small>interacciones</small></span></span>
+  <span class="capn"><span><b>${ok?kN(NT.v):'—'}</b><small>${NT.has?`vistas en ${NT.cnt} redes`:'vistas en Instagram'}</small></span><span><b>${ok?kN(NT.sh):'—'}</b><small>compartidos</small></span><span><b>${P.length||'—'}</b><small>publicaciones</small></span></span>
   <span class="pipe">${seg('pub')}${seg('ed')}${seg('grab')}${seg('todo')}</span>
   <span class="capl"><span><i class="s-pub"></i>${c.pub} publicados</span><span><i class="s-ed"></i>${c.ed} editados</span><span><i class="s-grab"></i>${c.grab} por editar</span><span><i class="s-todo"></i>${c.todo} por grabar</span></span></button>`;
 }
@@ -1043,11 +1061,13 @@ function vSum(e){
   const top=`<div class="top"><button class="btn sm" data-act="evlist">‹ Evento</button><h2>Resumen</h2><span></span></div>`;
   const hero=`<section class="sh2"><span class="ci">${icoOf(e,'🏆')}</span><div><h1>${esc(e.name)}</h1><p>${esc(rangeTxt(e))}${ia?`${rangeTxt(e)?' · ':''}Instagram al ${esc(whenTxt(ia))}`:''}</p></div></section>`;
   const kp=(v,l,x)=>`<div class="kp ${x||''}"><b>${v}</b><small>${l}</small></div>`;
-  const kg=n?`<div class="kg">${kp(kN(T.views),`vistas en Instagram · ${n} publicaciones`,'big')}${kp(kN(T.reach),'cuentas alcanzadas')}${kp(kN(T.inter),'interacciones')}${kp(dec1(er)+'<u>%</u>','interacción sobre alcance')}${kp(kN(T.shares),'compartidos')}${kp(kN(T.saved),'guardados')}${kp(kN(T.comments),'comentarios')}</div>`:'<div class="blk"><p>Todavía no hay publicaciones de Instagram de este torneo.</p></div>';
-  const bestC=best?`<a class="best" href="${esc(best.link)}" target="_blank" rel="noopener"><span class="bk">🏆 La que más pegó</span><b>${esc(capTitle(best))}</b><span class="bm">${fmtN(best.m.views)} vistas${med&&best.m.views>med?` · ${dec1(best.m.views/med)} veces la mediana del torneo`:''} · ${fmtN(best.m.shares)} compartidos</span></a>`:'';
+  const NT=netTot(e,T),ig1=NT.has?' en Instagram':'';
+  const netRow=NT.has?`<div class="nets">${[['tt','TikTok'],['ig','Instagram'],['fb','Facebook'],['yt','YouTube']].map(([k,l])=>{const v=k==='ig'?T.views:+(NT.N[k]||{}).v||0;return v?`<span><small>${l}</small><b>${kN(v)}</b></span>`:''}).join('')}</div>`:'';
+  const kg=n?`<div class="kg">${kp(kN(NT.v),NT.has?`vistas en ${NT.cnt} redes · ${n} publicaciones`:`vistas en Instagram · ${n} publicaciones`,'big')}${netRow}${kp(kN(NT.sh),NT.has?`compartidos en ${NT.cnt} redes`:'compartidos')}${kp(kN(T.reach),'cuentas alcanzadas'+ig1)}${kp(kN(T.inter),'interacciones'+ig1)}${kp(dec1(er)+'<u>%</u>','interacción sobre alcance'+ig1)}${kp(kN(T.saved),'guardados'+ig1)}${kp(kN(T.comments),'comentarios'+ig1)}</div>`:'<div class="blk"><p>Todavía no hay publicaciones de Instagram de este torneo.</p></div>';
+  const bestC=best?`<a class="best" href="${esc(best.link)}" target="_blank" rel="noopener"><span class="bk">🏆 La que más pegó</span><b>${esc(capTitle(best))}</b><span class="bm">${fmtN(best.m.views)} vistas${ig1}${med&&best.m.views>med?` · ${dec1(best.m.views/med)} veces la mediana del torneo`:''} · ${fmtN(best.m.shares)} compartidos</span></a>`:'';
   const prod=`<div class="blk"><h3>Producción</h3><div class="pipe big">${['pub','ed','grab','todo'].map(x=>c[x]?`<i class="s-${x}" style="flex:${c[x]}"></i>`:'').join('')}</div><div class="pgrid">${[['pub','Publicados'],['ed','Editados'],['grab','Por editar'],['todo','Por grabar']].map(([x,l])=>`<button class="pg" data-act="fstgo" data-f="${x}"><i class="s-${x}"></i><b>${c[x]}</b><small>${l}</small></button>`).join('')}</div>${nT?`<button class="lnk" data-act="takes">🎬 Ver las ${nT} tomas calificadas ›</button>`:''}</div>`;
   const t3=new Set(byV.slice(0,3)),many=n>6;
-  const chart=n>1?`<div class="blk"><h3>Vistas por publicación</h3><div class="bars">${chron.map((p,i)=>{const v=+(p.m||{}).views||0,dd=dDay(p.ts);return`<div><span class="bv">${!many||t3.has(p)?fmtN(v):''}</span><i class="${p===best?'best':''}" style="height:${Math.max(4,Math.round(v/mx*104))}px"></i><small>${!many||!i||dDay(chron[i-1].ts)!==dd?esc(dd):''}</small></div>`}).join('')}</div></div>`:'';
+  const chart=n>1?`<div class="blk"><h3>Vistas por publicación${ig1}</h3><div class="bars">${chron.map((p,i)=>{const v=+(p.m||{}).views||0,dd=dDay(p.ts);return`<div><span class="bv">${!many||t3.has(p)?fmtN(v):''}</span><i class="${p===best?'best':''}" style="height:${Math.max(4,Math.round(v/mx*104))}px"></i><small>${!many||!i||dDay(chron[i-1].ts)!==dd?esc(dd):''}</small></div>`}).join('')}</div></div>`:'';
   const colTag=p=>{
     if(Array.isArray(p.col)){
       const me=cli?p.col.filter(x=>String(x.u||'').toLowerCase()===cli):[],oth=p.col.filter(x=>x.s==='accepted'&&!me.includes(x)).length,st=colOf(e,p),lb=cli?'@'+cli:'Colab';
@@ -1056,12 +1076,15 @@ function vSum(e){
     return S.lock?(p.idv===true?'<span class="tg ok">Colab ✓</span>':p.idv===false?'<span class="tg no">Colab ✗</span>':''):`<button class="tg ${p.idv===true?'ok':p.idv===false?'no':''}" data-act="colab" data-p="${esc(p.id)}">${p.idv===true?'Colab ✓ aceptada':p.idv===false?'Colab ✗ no aceptada':'Colab ?'}</button>`;
   };
   const wt=p=>{const x=+(p.m||{}).ig_reels_avg_watch_time||0;return x?` · se mira ${dec1(x/1000)} s`:''};
-  const list=n?`<div class="blk"><h3>Publicaciones</h3>${byV.map((p,j)=>`<div class="pr"><span class="rk">${j+1}</span><a class="pt" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(capTitle(p))}</b></a><span class="pv"><b>${kN(p.m.views)}</b><small>vistas</small></span><small class="pm">${p.pt==='REELS'?'Reel':'Fotos'} · ${esc(dDay(p.ts))} ${esc(dTime(p.ts))} · ${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos${wt(p)}</small><span class="tgs">${colTag(p)}${p.cap?'':'<span class="tg wa">Sin texto</span>'}</span></div>`).join('')}</div>`:'';
+  const list=n?`<div class="blk"><h3>Publicaciones${ig1}</h3>${byV.map((p,j)=>`<div class="pr"><span class="rk">${j+1}</span><a class="pt" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(capTitle(p))}</b></a><span class="pv"><b>${kN(p.m.views)}</b><small>vistas</small></span><small class="pm">${p.pt==='REELS'?'Reel':'Fotos'} · ${esc(dDay(p.ts))} ${esc(dTime(p.ts))} · ${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos${wt(p)}</small><span class="tgs">${colTag(p)}${p.cap?'':'<span class="tg wa">Sin texto</span>'}</span></div>`).join('')}</div>`:'';
   const colab=n?`<div class="blk"><h3>Colaboraciones${cli?' con @'+esc(cli):''}</h3>${inv?`<p class="big2"><b>${acc}</b>de ${inv} aceptadas</p>`:`<p class="big2">${auto?'Sin invitaciones':'Todavía sin marcar'}</p>`}${acc&&inv>acc?`<p class="hint" style="text-align:left;margin:8px 0 0">Aceptadas: <b>${fmtN(vA)}</b> vistas en promedio · sin aceptar: <b>${fmtN(vN)}</b></p>`:''}<p class="hint" style="text-align:left;margin:8px 0 0">${auto?'Se lee sola desde Instagram.':'En cada publicación, toca «Colab» para marcar si la aceptaron.'}</p></div>`:'';
   const notes=`<div class="blk"><h3>Aprendizajes</h3>${String(e.notes||'').trim()?`<ul class="lessons">${String(e.notes).split(/\n+/).map(x=>x.replace(/^[\s\-•·*]+/,'').trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="hint" style="text-align:left;margin:0">Todavía no hay aprendizajes.</p>'}${S.lock?'':`<details><summary>Editar aprendizajes</summary><textarea class="in" data-nf="notes" rows="7">${esc(e.notes||'')}</textarea></details>`}</div>`;
+  const nf=(k,f,l)=>{const v=(NT.N[k]||{})[f];return`<label><small>${l}</small><input class="in" inputmode="numeric" data-nw="${k}.${f}" value="${v!=null?esc(String(v)):''}" placeholder="0"></label>`};
+  const netEd=S.lock?'':`<div class="blk"><details><summary>Actualizar TikTok, Facebook y YouTube</summary><p class="hint" style="text-align:left;margin:8px 0 2px">Copia los totales del torneo desde TikTok Studio, Meta Business Suite y YouTube Studio. Instagram se actualiza solo.</p>${NETS.map(([k,l])=>`<div class="nwf"><b>${l}${(NT.N[k]||{}).at?`<small> · al ${esc(whenTxt(NT.N[k].at))}</small>`:''}</b>${nf(k,'v','Vistas')}${nf(k,'sh','Compartidos')}${nf(k,'n','Publicaciones')}</div>`).join('')}</details></div>`;
+  const netTxt=NT.has?`TikTok, Facebook y YouTube: datos al ${esc(whenTxt(NT.at))}, se actualizan a mano.`:'TikTok, Facebook y YouTube todavía no están conectados.';
   const fresh=S.igs&&S.igs.length,srcTxt=fresh?`Datos de Instagram (@pequenoscracksec) al ${esc(whenTxt(S.igAt))}. Se actualizan solos cada hora.`:'Datos de Instagram (@pequenoscracksec).';
   const rb=S.lock?'':`<button class="lnk" data-act="igsync" ${S.igBusy?'disabled':''}>${S.igBusy?'Actualizando…':'↻ Actualizar ahora'}</button>`;
-  return top+hero+kg+bestC+prod+chart+colab+list+notes+`<p class="src">${srcTxt} TikTok, Facebook y YouTube todavía no están conectados.</p>${S.igErr&&S.me&&S.me.admin?`<p class="src" style="color:#ffb3b8">${esc(S.igErr)}</p>`:''}<p class="src">${rb}</p>`;
+  return top+hero+kg+bestC+prod+chart+colab+list+notes+netEd+`<p class="src">${srcTxt} ${netTxt}</p>${S.igErr&&S.me&&S.me.admin?`<p class="src" style="color:#ffb3b8">${esc(S.igErr)}</p>`:''}<p class="src">${rb}</p>`;
 }
 /* menús */
 function openEvMenu(){
@@ -1863,6 +1886,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;const a=t.dataset.act;
   if(a==='import'&&t.files[0]){await doImport(t.files[0]);t.value='';return}
   if(t.dataset.nf){const ev=evOf(S.ev);if(ev){ev[t.dataset.nf]=t.value.trim();saveEv(ev);render()}return}
+  if(t.dataset.nw){const ev=evOf(S.ev);if(ev){const[k,f]=t.dataset.nw.split('.'),raw=String(t.value).replace(/[^\d]/g,''),o=Object.assign({},(ev.nets||{})[k]);if(raw==='')delete o[f];else o[f]=parseInt(raw,10);o.at=new Date().toISOString();ev.nets=Object.assign({},ev.nets,{[k]:o});saveEv(ev);render()}return}
   if(t.dataset.ef){const ev=evOf(S.ev);if(ev){ev[t.dataset.ef]=t.value.trim()||(t.dataset.ef==='emoji'?'🏆':t.dataset.ef==='name'?'Evento':'');saveEv(ev);render()}return}
   if(t.dataset.pf){const p=enc(S.pid);if(p){if(t.dataset.pf==='meta')p.meta=clamp(parseInt(t.value,10)||100,1,1000);else if(t.dataset.pf==='q')p.q=t.value.trim()||p.q;else p[t.dataset.pf]=t.value.trim();saveEnc(p);const qe=$('.encq');if(qe)qe.textContent=p.q;renderEncHead()}return}
   if(a==='phfile'&&t.files&&t.files[0]){const f=t.files[0];t.value='';await phSet(f);return}
