@@ -763,6 +763,7 @@ async function boot(){
   const lt2=await iget('kv','takes');if(Array.isArray(lt2))S.takes=lt2;
   ['r','e','p','x'].forEach(k=>list(k).sort((a,b)=>(a.pos||0)-(b.pos||0)));
   const ui=await iget('kv','ui');if(ui&&typeof ui==='object'){S.uiSaved=true;S.ev=ui.ev||null;S.lock=!!ui.lock}
+  const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.igAcct=ig.acct||null;S.igAt=ig.at||''}
   S.dev=await iget('kv','dev');if(!S.dev){S.dev='d'+uid();iput('kv','dev',S.dev)}
   S.tomb=(await iget('kv','tomb'))||{};S.mark=(await iget('kv','mark'))||{};if((await iget('kv','schema'))!==4){S.mark={};iput('kv','mark',S.mark);iput('kv','schema',4)}
   for(const [k,v] of await iall('out'))S.out.set(k,v);
@@ -770,6 +771,7 @@ async function boot(){
   S.booted=true;fixUI();render();setSync();
   loadURLs().then(g=>{if(g)softRender()});
   if(S.code)await sync();
+  igMaybe();
   setInterval(()=>{if(document.visibilityState!=='hidden')sync()},15000);
   addEventListener('online',()=>kick(200));addEventListener('offline',()=>{S.net='off';setSync()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){kick(200);if(S.rec||S.board)wakeOn()}});
@@ -801,6 +803,7 @@ function render(){
   if(S.view==='placas')drawAllPlacas(cat(S.cid));
   if(S.view==='enc')bindEnc();
   if(S.view==='home')bindDrag();
+  if(S.ev&&(S.view==='home'||S.view==='sum'))igMaybe();
 }
 function updBar(){const e=S.ev&&evOf(S.ev),t=$('#abt'),c=$('#abc'),b=$('#abev');if(t)t.textContent=!S.code?'Dinámicas PCEC':(S.lock&&e?'🔒 ':'')+(e?e.name:'Banco de dinámicas');if(c)c.hidden=!!S.lock||!S.code;if(b)b.disabled=!!S.lock||!S.code;showMe()}
 function evBar(){
@@ -883,12 +886,59 @@ function setSt(e,k,s){e.st=e.st||{};e.done=e.done||{};e.lk=e.lk||{};if(s==='todo
 const fmtN=n=>{n=Math.round(+n||0);if(n>=1e6)return(n/1e6).toFixed(1).replace('.',',').replace(/,0$/,'')+' M';if(n>=1e5)return Math.round(n/1e3)+' mil';if(n>=1e3)return(n/1e3).toFixed(1).replace('.',',').replace(/,0$/,'')+' mil';return String(n)};
 const kN=n=>{const t=fmtN(n),m=/^(.*?)\s(mil|M)$/.exec(t);return m?`${m[1]}<u>${m[2]}</u>`:t};
 const dec1=x=>(Math.round(x*10)/10).toString().replace('.',',');
-const igPosts=e=>((e&&e.ig&&e.ig.posts)||[]).filter(p=>p&&!p.ex);
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const evTag=e=>String((e&&e.tag)||'').replace(/^#/,'').trim();
+const evCli=e=>String((e&&e.cli)||'').replace(/^@/,'').trim().toLowerCase();
+function igPosts(e){
+  if(!e)return[];
+  const all=(e.ig&&e.ig.posts)||[],snap=all.filter(p=>p&&!p.ex);
+  if(!S.igs||!S.igs.length)return snap;
+  const ex=new Set(all.filter(p=>p&&p.ex).map(p=>p.id)),man=new Map(snap.map(p=>[p.id,p])),lk=new Set(Object.values(e.lk||{}));
+  const tg=evTag(e),re=tg?new RegExp('#'+reEsc(tg),'i'):null;
+  const a=e.from?isoMs(e.from+'T00:00:00-05:00')-864e5:0,b=e.to?isoMs(e.to+'T23:59:59-05:00')+7*864e5:Infinity;
+  const inR=t=>t>=a&&t<=b;
+  const fresh=S.igs.filter(p=>!ex.has(p.id)&&(lk.has(p.id)||man.has(p.id)||(re&&re.test(p.cap||'')&&inR(isoMs(p.ts))))).map(p=>{const o=man.get(p.id);return o&&!Array.isArray(p.col)&&o.idv!=null?Object.assign({},p,{idv:o.idv}):p});
+  const ids=new Set(S.igs.map(p=>p.id));
+  return fresh.concat(snap.filter(p=>!ids.has(p.id)));
+}
+function colOf(e,p){
+  if(Array.isArray(p.col)){const c=evCli(e),L=c?p.col.filter(x=>String(x.u||'').toLowerCase()===c):p.col;if(!L.length)return null;return L.some(x=>x.s==='accepted')?'ok':L.some(x=>x.s==='pending')?'pend':'no'}
+  return p.idv===true?'ok':p.idv===false?'no':null;
+}
+/* métricas de Instagram automáticas (función ig-sync → tabla din_stats) */
+async function igLoad(){
+  if(!S.code)return false;
+  try{
+    const rows=await api('din_stats?select=id,kind,data,at');if(!Array.isArray(rows))return false;
+    const M=rows.filter(r=>r.kind==='media'&&r.data).map(r=>{const d=r.data;return{id:r.id,link:d.link,ts:d.ts,cap:d.cap||'',pt:d.pt||'',sc:d.sc||'',m:d.m||{},col:Array.isArray(d.col)?d.col:null}});
+    const ac=rows.find(r=>r.id==='acct');
+    S.igs=M;S.igAcct=ac?ac.data:null;S.igAt=rows.reduce((x,r)=>isoMs(r.at)>isoMs(x)?r.at:x,'');
+    iput('kv','igs',{rows:M,acct:S.igAcct,at:S.igAt});return true;
+  }catch(e){return false}
+}
+async function igSync(force){
+  if(!S.code||S.igBusy||navigator.onLine===false)return;
+  S.igBusy=true;S.igTry=Date.now();if(S.view==='sum')softRender();
+  try{
+    const r=await fetch(FN+'ig-sync'+(force?'?force=1':''),{method:'POST',headers:{'x-pcec-code':S.code},signal:tmo(90000),cache:'no-store'});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok&&!j.skipped){S.igErr='';await igLoad()}
+    else if(j.ok&&j.skipped){S.igErr=j.state==='error'?(j.error||''):'';if(!S.igs||!S.igAt||isoMs(j.at)>isoMs(S.igAt))await igLoad()}
+    else S.igErr=j.error||('Error '+r.status);
+  }catch(e){S.igErr='No se pudo hablar con Instagram. Se reintenta solo.'}
+  finally{S.igBusy=false;if(S.view==='sum'||S.view==='home')softRender()}
+}
+function igMaybe(){
+  if(!S.code||S.igBusy)return;
+  if(S.igTry&&Date.now()-S.igTry<5*60e3)return;
+  const age=S.igAt?Date.now()-isoMs(S.igAt):1e12;
+  if(age>60*60e3)igSync(false);else{S.igTry=Date.now();if(!S.igs)igLoad().then(ok=>{if(ok)softRender()})}
+}
 const igPost=(e,id)=>igPosts(e).find(p=>p.id===id);
 function igTot(P){const t={views:0,reach:0,inter:0,likes:0,comments:0,shares:0,saved:0};P.forEach(p=>{const m=p.m||{};t.views+=+m.views||0;t.reach+=+m.reach||0;t.inter+=+m.total_interactions||0;t.likes+=+m.likes||0;t.comments+=+m.comments||0;t.shares+=+m.shares||0;t.saved+=+m.saved||0});return t}
 const dDay=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'}).replace(/\./g,'')};
 const dTime=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false})};
-const capTitle=p=>{const c=String(p.cap||'').trim();if(!c)return'Publicación sin texto';const f=c.split(/(?<=[.!?…])\s|\n/)[0];return short(f,90)};
+const capTitle=p=>{const c=String(p.cap||'').trim();if(!c)return'Publicación sin texto';const f=c.split(/(?<=[.!?…])\s|\n/)[0].replace(/[#@][\p{L}\p{N}_.]+/gu,'').replace(/\s{2,}/g,' ').trim();return short(f||c,90)};
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function rangeTxt(e){if(e.from&&e.to){const a=new Date(e.from+'T12:00:00'),b=new Date(e.to+'T12:00:00');if(!isNaN(a)&&!isNaN(b)){const wd=d=>d.toLocaleDateString('es-EC',{weekday:'short'}).replace(/\./g,'');return`${wd(a)} ${a.getDate()}${a.getMonth()!==b.getMonth()?' '+MES[a.getMonth()]:''} – ${wd(b)} ${b.getDate()} ${MES[b.getMonth()]}`}}return e.info||''}
 const whenTxt=ts=>{const d=new Date(ts);return isNaN(d)?'':dDay(ts)+', '+dTime(ts)};
@@ -985,21 +1035,32 @@ function vSum(e){
   const vs=P.map(p=>+(p.m||{}).views||0).sort((a,b)=>a-b),med=n?(n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2):0;
   const er=T.reach?T.inter/T.reach*100:0;
   const chron=P.slice().sort((a,b)=>new Date(a.ts)-new Date(b.ts)),mx=Math.max(1,...chron.map(p=>+(p.m||{}).views||0));
-  const acc=P.filter(p=>p.idv===true).length,inv=P.filter(p=>p.idv===true||p.idv===false).length;
+  const CS=P.map(p=>colOf(e,p)),acc=CS.filter(x=>x==='ok').length,inv=CS.filter(Boolean).length,auto=P.some(p=>Array.isArray(p.col));
+  const avgV=L=>L.length?L.reduce((x,p)=>x+(+(p.m||{}).views||0),0)/L.length:0,vA=avgV(P.filter((p,i)=>CS[i]==='ok')),vN=avgV(P.filter((p,i)=>CS[i]&&CS[i]!=='ok'));
+  const cli=evCli(e),ia=S.igs&&S.igs.length?S.igAt:(e.ig&&e.ig.at);
   const nT=S.takes.filter(t=>t.ev===e.id&&!t.del).length;
   const top=`<div class="top"><button class="btn sm" data-act="evlist">‹ Evento</button><h2>Resumen</h2><span></span></div>`;
-  const hero=`<section class="sh2"><span class="ci">${icoOf(e,'🏆')}</span><div><h1>${esc(e.name)}</h1><p>${esc(rangeTxt(e))}${e.ig&&e.ig.at?`${rangeTxt(e)?' · ':''}Instagram al ${esc(whenTxt(e.ig.at))}`:''}</p></div></section>`;
+  const hero=`<section class="sh2"><span class="ci">${icoOf(e,'🏆')}</span><div><h1>${esc(e.name)}</h1><p>${esc(rangeTxt(e))}${ia?`${rangeTxt(e)?' · ':''}Instagram al ${esc(whenTxt(ia))}`:''}</p></div></section>`;
   const kp=(v,l,x)=>`<div class="kp ${x||''}"><b>${v}</b><small>${l}</small></div>`;
   const kg=n?`<div class="kg">${kp(kN(T.views),`vistas en Instagram · ${n} publicaciones`,'big')}${kp(kN(T.reach),'cuentas alcanzadas')}${kp(kN(T.inter),'interacciones')}${kp(dec1(er)+'<u>%</u>','interacción sobre alcance')}${kp(kN(T.shares),'compartidos')}${kp(kN(T.saved),'guardados')}${kp(kN(T.comments),'comentarios')}</div>`:'<div class="blk"><p>Todavía no hay publicaciones de Instagram de este torneo.</p></div>';
   const bestC=best?`<a class="best" href="${esc(best.link)}" target="_blank" rel="noopener"><span class="bk">🏆 La que más pegó</span><b>${esc(capTitle(best))}</b><span class="bm">${fmtN(best.m.views)} vistas${med&&best.m.views>med?` · ${dec1(best.m.views/med)} veces la mediana del torneo`:''} · ${fmtN(best.m.shares)} compartidos</span></a>`:'';
   const prod=`<div class="blk"><h3>Producción</h3><div class="pipe big">${['pub','ed','grab','todo'].map(x=>c[x]?`<i class="s-${x}" style="flex:${c[x]}"></i>`:'').join('')}</div><div class="pgrid">${[['pub','Publicados'],['ed','Editados'],['grab','Por editar'],['todo','Por grabar']].map(([x,l])=>`<button class="pg" data-act="fstgo" data-f="${x}"><i class="s-${x}"></i><b>${c[x]}</b><small>${l}</small></button>`).join('')}</div>${nT?`<button class="lnk" data-act="takes">🎬 Ver las ${nT} tomas calificadas ›</button>`:''}</div>`;
-  const chart=n>1?`<div class="blk"><h3>Vistas por publicación</h3><div class="bars">${chron.map(p=>{const v=+(p.m||{}).views||0;return`<div><span class="bv">${fmtN(v)}</span><i class="${p===best?'best':''}" style="height:${Math.max(4,Math.round(v/mx*104))}px"></i><small>${esc(dDay(p.ts))}</small></div>`}).join('')}</div></div>`:'';
-  const colTag=p=>S.lock?(p.idv===true?'<span class="tg ok">Colab IDV ✓</span>':p.idv===false?'<span class="tg no">Colab IDV ✗</span>':''):`<button class="tg ${p.idv===true?'ok':p.idv===false?'no':''}" data-act="colab" data-p="${esc(p.id)}">${p.idv===true?'Colab IDV ✓ aceptada':p.idv===false?'Colab IDV ✗ no aceptada':'Colab IDV ?'}</button>`;
+  const t3=new Set(byV.slice(0,3)),many=n>6;
+  const chart=n>1?`<div class="blk"><h3>Vistas por publicación</h3><div class="bars">${chron.map((p,i)=>{const v=+(p.m||{}).views||0,dd=dDay(p.ts);return`<div><span class="bv">${!many||t3.has(p)?fmtN(v):''}</span><i class="${p===best?'best':''}" style="height:${Math.max(4,Math.round(v/mx*104))}px"></i><small>${!many||!i||dDay(chron[i-1].ts)!==dd?esc(dd):''}</small></div>`}).join('')}</div></div>`:'';
+  const colTag=p=>{
+    if(Array.isArray(p.col)){
+      const me=cli?p.col.filter(x=>String(x.u||'').toLowerCase()===cli):[],oth=p.col.filter(x=>x.s==='accepted'&&!me.includes(x)).length,st=colOf(e,p),lb=cli?'@'+cli:'Colab';
+      return(st==='ok'?`<span class="tg ok">${esc(lb)} ✓ aceptó</span>`:st==='pend'?`<span class="tg wa">${esc(lb)} ⏳ pendiente</span>`:st==='no'?`<span class="tg no">${esc(lb)} ✗ rechazó</span>`:'')+(oth?`<span class="tg wa">+${oth} colab</span>`:'');
+    }
+    return S.lock?(p.idv===true?'<span class="tg ok">Colab ✓</span>':p.idv===false?'<span class="tg no">Colab ✗</span>':''):`<button class="tg ${p.idv===true?'ok':p.idv===false?'no':''}" data-act="colab" data-p="${esc(p.id)}">${p.idv===true?'Colab ✓ aceptada':p.idv===false?'Colab ✗ no aceptada':'Colab ?'}</button>`;
+  };
   const wt=p=>{const x=+(p.m||{}).ig_reels_avg_watch_time||0;return x?` · se mira ${dec1(x/1000)} s`:''};
   const list=n?`<div class="blk"><h3>Publicaciones</h3>${byV.map((p,j)=>`<div class="pr"><span class="rk">${j+1}</span><a class="pt" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(capTitle(p))}</b></a><span class="pv"><b>${kN(p.m.views)}</b><small>vistas</small></span><small class="pm">${p.pt==='REELS'?'Reel':'Fotos'} · ${esc(dDay(p.ts))} ${esc(dTime(p.ts))} · ${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos${wt(p)}</small><span class="tgs">${colTag(p)}${p.cap?'':'<span class="tg wa">Sin texto</span>'}</span></div>`).join('')}</div>`:'';
-  const colab=n?`<div class="blk"><h3>Colaboraciones con IDV</h3>${inv?`<p class="big2"><b>${acc}</b>de ${inv} aceptadas</p>`:'<p class="big2">Todavía sin marcar</p>'}<p class="hint" style="text-align:left;margin:8px 0 0">En cada publicación, toca «Colab IDV» para marcar si la aceptaron.</p></div>`:'';
+  const colab=n?`<div class="blk"><h3>Colaboraciones${cli?' con @'+esc(cli):''}</h3>${inv?`<p class="big2"><b>${acc}</b>de ${inv} aceptadas</p>`:`<p class="big2">${auto?'Sin invitaciones':'Todavía sin marcar'}</p>`}${acc&&inv>acc?`<p class="hint" style="text-align:left;margin:8px 0 0">Aceptadas: <b>${fmtN(vA)}</b> vistas en promedio · sin aceptar: <b>${fmtN(vN)}</b></p>`:''}<p class="hint" style="text-align:left;margin:8px 0 0">${auto?'Se lee sola desde Instagram.':'En cada publicación, toca «Colab» para marcar si la aceptaron.'}</p></div>`:'';
   const notes=`<div class="blk"><h3>Aprendizajes</h3>${String(e.notes||'').trim()?`<ul class="lessons">${String(e.notes).split(/\n+/).map(x=>x.replace(/^[\s\-•·*]+/,'').trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="hint" style="text-align:left;margin:0">Todavía no hay aprendizajes.</p>'}${S.lock?'':`<details><summary>Editar aprendizajes</summary><textarea class="in" data-nf="notes" rows="7">${esc(e.notes||'')}</textarea></details>`}</div>`;
-  return top+hero+kg+bestC+prod+chart+colab+list+notes+'<p class="src">Datos de Instagram (@pequenoscracksec). TikTok, Facebook y YouTube todavía no están conectados.</p>';
+  const fresh=S.igs&&S.igs.length,srcTxt=fresh?`Datos de Instagram (@pequenoscracksec) al ${esc(whenTxt(S.igAt))}. Se actualizan solos cada hora.`:'Datos de Instagram (@pequenoscracksec).';
+  const rb=S.lock?'':`<button class="lnk" data-act="igsync" ${S.igBusy?'disabled':''}>${S.igBusy?'Actualizando…':'↻ Actualizar ahora'}</button>`;
+  return top+hero+kg+bestC+prod+chart+colab+list+notes+`<p class="src">${srcTxt} TikTok, Facebook y YouTube todavía no están conectados.</p>${S.igErr&&S.me&&S.me.admin?`<p class="src" style="color:#ffb3b8">${esc(S.igErr)}</p>`:''}<p class="src">${rb}</p>`;
 }
 /* menús */
 function openEvMenu(){
@@ -1026,11 +1087,11 @@ function stBlk(e,k,label){
   const s=stOf(e,k),oi=ORD[s],lk=e.lk&&e.lk[k],p=lk&&igPost(e,lk);
   const steps=ST.map(([x,l],j)=>`<button class="${x===s?'on s-'+x:''} ${j<oi?'past':''}" ${S.lock?'disabled':''} data-act="st" data-k="${esc(k)}" data-s="${x}">${j<oi?'✓ ':''}${l}</button>`).join('');
   let pub='';
-  if(s==='pub')pub=p?`<a class="pp" href="${esc(p.link)}" target="_blank" rel="noopener"><b>▶ ${fmtN(p.m.views)} vistas</b><small>${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos</small><small>${esc(capTitle(p))}</small></a>${S.lock?'':`<button class="lnk" data-act="stlink" data-k="${esc(k)}">Cambiar publicación</button>`}`:(S.lock||!igPosts(e).length?'':`<button class="btn sm" style="width:100%;margin-top:10px" data-act="stlink" data-k="${esc(k)}">¿Cuál publicación de Instagram es?</button>`);
+  if(s==='pub')pub=p?`<a class="pp" href="${esc(p.link)}" target="_blank" rel="noopener"><b>▶ ${fmtN(p.m.views)} vistas</b><small>${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos</small><small>${esc(capTitle(p))}</small></a>${S.lock?'':`<button class="lnk" data-act="stlink" data-k="${esc(k)}">Cambiar publicación</button>`}`:(S.lock||!(igPosts(e).length||(S.igs&&S.igs.length))?'':`<button class="btn sm" style="width:100%;margin-top:10px" data-act="stlink" data-k="${esc(k)}">¿Cuál publicación de Instagram es?</button>`);
   return`<div class="blk"><h3>${esc(label||'Estado')}</h3><div class="stp">${steps}</div>${pub}</div>`;
 }
 function openLinkPick(k){
-  const e=evOf(S.ev);if(!e)return;const P=igPosts(e).slice().sort((a,b)=>new Date(b.ts)-new Date(a.ts)),cur=e.lk&&e.lk[k];
+  const e=evOf(S.ev);if(!e)return;const P=(S.igs&&S.igs.length?S.igs:igPosts(e)).slice().sort((a,b)=>isoMs(b.ts)-isoMs(a.ts)),cur=e.lk&&e.lk[k];
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>¿Cuál publicación es?</h3>${P.length?`<div class="mlist">${P.map(p=>`<button class="mi ${cur===p.id?'on':''}" data-act="stpick" data-k="${esc(k)}" data-p="${esc(p.id)}"><span class="evi">${p.pt==='REELS'?'🎬':'📸'}</span><span><span class="mt">${esc(capTitle(p))}</span><small>${esc(dDay(p.ts))} ${esc(dTime(p.ts))} · ${fmtN(p.m.views)} vistas</small></span>${cur===p.id?'<b>✓</b>':''}</button>`).join('')}</div>`:'<p class="hint">Todavía no hay publicaciones de Instagram de este torneo.</p>'}${cur?`<button class="btn" style="width:100%;margin-top:12px" data-act="stpick" data-k="${esc(k)}" data-p="">Quitar la publicación</button>`:''}</div></div>`;
 }
 function takeLabel(k){const a=k.split(':');if(a[0]==='r'){const c=cat(a[1]);return c?(c.hook||c.name)+(nGames(c)>1?' · Juego '+(+a[2]+1):''):'Dinámica'}if(a[0]==='e'){const p=enc(a[1]);return p?(p.t||p.q):'Encuesta'}const ev=evOf(S.ev),it=ev&&(ev.items||[]).find(x=>x.t==='v'&&x.id===a[1]);return it?it.title:'Video'}
@@ -1195,6 +1256,7 @@ function openEvEdit(e){
   <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-ef="emoji" value="${esc(e.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-ef="name" value="${esc(e.name)}"></label></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Desde</span><input class="in" type="date" data-ef="from" value="${esc(e.from||'')}"></label><label class="fld"><span>Hasta</span><input class="in" type="date" data-ef="to" value="${esc(e.to||'')}"></label></div>
   <label class="fld"><span>Notas (lugar, horarios)</span><input class="in" data-ef="info" value="${esc(e.info||'')}" placeholder="Ej. Inauguración viernes 18:00"></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Hashtag del torneo</span><input class="in" data-ef="tag" value="${esc(e.tag||'')}" placeholder="copaidv" autocapitalize="off" autocomplete="off"></label><label class="fld"><span>Cuenta del organizador</span><input class="in" data-ef="cli" value="${esc(e.cli||'')}" placeholder="idv_torneos" autocapitalize="off" autocomplete="off"></label></div>
   <div class="brow" style="margin-top:12px"><button class="btn sm dan" data-act="delev">Eliminar evento</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`;
 }
 
@@ -1707,11 +1769,12 @@ document.addEventListener('click',async e=>{
     case'fst':S.fst=t.dataset.f;render();break;
     case'fstgo':S.fst=t.dataset.f;S.view='home';S.it=null;render();scrollTo(0,0);break;
     case'sum':S.view='sum';S.it=null;render();scrollTo(0,0);break;
+    case'igsync':igSync(!!(S.me&&S.me.admin));break;
     case'evmenu':openEvMenu();break;case'menu':openMenu();break;case'addmenu':openAddMenu();break;
     case'st':{const ev=evOf(S.ev);if(!ev||S.lock)break;const k2=t.dataset.k,s2=t.dataset.s;if(s2===stOf(ev,k2))break;if(stOf(ev,k2)==='pub'&&ev.lk&&ev.lk[k2]&&!confirmTap('st'+k2,'Toca otra vez: se quita la publicación vinculada'))break;setSt(ev,k2,s2);render();if(s2==='pub'&&igPosts(ev).length)openLinkPick(k2);break}
     case'stlink':openLinkPick(t.dataset.k);break;
     case'stpick':{const ev=evOf(S.ev);if(!ev)break;const k2=t.dataset.k;ev.lk=ev.lk||{};if(t.dataset.p){ev.lk[k2]=t.dataset.p;ev.st=ev.st||{};ev.st[k2]='pub';ev.done=ev.done||{};ev.done[k2]=1}else delete ev.lk[k2];saveEv(ev);closeSheet();break}
-    case'colab':{const ev=evOf(S.ev);if(!ev||!ev.ig||S.lock)break;const p=(ev.ig.posts||[]).find(x=>x.id===t.dataset.p);if(!p)break;p.idv=p.idv===true?false:p.idv===false?null:true;saveEv(ev);render();break}
+    case'colab':{const ev=evOf(S.ev);if(!ev||S.lock)break;ev.ig=ev.ig||{posts:[]};ev.ig.posts=ev.ig.posts||[];let p=ev.ig.posts.find(x=>x.id===t.dataset.p);if(!p){const f=(S.igs||[]).find(x=>x.id===t.dataset.p);if(!f)break;p=Object.assign({},f);delete p.col;ev.ig.posts.push(p)}p.idv=p.idv===true?false:p.idv===false?null:true;saveEv(ev);render();break}
     case'dupv':{const ev=evOf(S.ev);if(!ev)break;const id=t.dataset.v,its=ev.items||[],i0=its.findIndex(x=>x.t==='v'&&x.id===id);if(i0<0)break;const o=its[i0],RX=/^(.*?)\s·\s(\d+)$/,bs=x=>{const m=RX.exec(x||'');return m?m[1]:(x||'Video')},base=bs(o.title);let n=1;its.forEach(x=>{if(x.t==='v'&&bs(x.title)===base){const m=RX.exec(x.title||'');n=Math.max(n,m?+m[2]:1)}});const nu={t:'v',id:'v'+uid(),title:base+' · '+(n+1),desc:o.desc||'',url:o.url||''};if(o.emoji)nu.emoji=o.emoji;let j=i0;while(j+1<its.length&&its[j+1].t==='v'&&bs(its[j+1].title)===base)j++;its.splice(j+1,0,nu);ev.items=its;if(ev.who&&ev.who['v:'+id]){ev.who['v:'+nu.id]=ev.who['v:'+id].slice()}saveEv(ev);S.it='v:'+nu.id;render();scrollTo(0,0);toast(`Listo: «${nu.title}» quedó por grabar. El anterior sigue igual.`,3400);break}
     case'sort':S.sort=!S.sort;render();break;
     case'whoset':{const ev=evOf(S.ev);if(!ev)break;ev.who=ev.who||{};const k=t.dataset.g,w=new Set(ev.who[k]||[]);w.has(t.dataset.w)?w.delete(t.dataset.w):w.add(t.dataset.w);ev.who[k]=WHO.map(x=>x[0]).filter(x=>w.has(x));saveEv(ev);render();break}
