@@ -244,9 +244,35 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .jjb .btn{min-height:68px;font:800 40px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
 .jjb .btn.si.on{background:#22C55E;border-color:#22C55E;color:#062b16}.jjb .btn.no.on{background:#FF3B47;border-color:#FF3B47;color:#fff}
 .jjok{display:grid;place-items:center;height:48px;border-radius:999px;background:rgba(34,197,94,.18);color:#a7f3c4;font:800 22px "Barlow Condensed",Impact,sans-serif}
+.jjres{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:9px;padding:4px 2px 0;overflow-x:hidden;overflow-y:auto}
+.jjres>.btn,.jjres .brow .btn{min-height:54px;font-size:22px}
+.jjhero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:250px}
+.jjmed{font-size:76px;line-height:1;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))}
+.jjwho{font:800 clamp(32px,9.5vw,48px)/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase;color:var(--cr);max-width:100%;overflow-wrap:anywhere}.jjwho:empty{display:none}
+.jjres .jjsc b{text-shadow:0 0 34px rgba(0,184,242,.55)}.jjres.t4 .jjsc b{color:#FFD54A;text-shadow:0 0 40px rgba(255,213,74,.55)}
+.jjres .jjsc b span{display:inline-block}.jjsc .bump{animation:jjbump .28s ease-out}
+.jjres.go .jjmed{animation:jjpop .7s cubic-bezier(.2,1.6,.4,1) both}
+.jjres.go .jjsc>span{animation:jjup .5s 2s both}
+.jjres.go .jjdots i{animation:jjdot .38s cubic-bezier(.2,1.6,.4,1) both}
+.jjres.t4 .jjmed,.jjres.t3 .jjmed{animation:jjpop .7s cubic-bezier(.2,1.6,.4,1) both,jjwob 1.6s 2.2s ease-in-out infinite}
+@keyframes jjpop{0%{transform:scale(0) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes jjdot{0%{transform:scale(0);opacity:0}100%{transform:none;opacity:1}}
+@keyframes jjup{from{transform:translateY(16px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes jjbump{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes jjwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) scale(1.06)}75%{transform:rotate(8deg) scale(1.06)}}
+.jjconf{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.jjconf i{position:absolute;top:-16px;width:9px;height:15px;border-radius:2px;opacity:0;animation:jjfall 2.8s linear both}
+@keyframes jjfall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.2;transform:translateY(92vh) rotate(620deg)}}
+.jjcap{border:2px solid var(--ln);border-radius:18px;background:rgba(6,28,53,.75);padding:10px;display:grid;gap:7px}
+.jjcap-t{font:800 17px/1 Barlow,sans-serif;color:var(--ce)}
+.jjcap small{color:var(--mut);font-size:13px}
+.jjnet{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;align-items:center}.jjnet .btn{padding:6px 10px}.jjnet .btn.on{background:var(--ce);color:var(--dp);border-color:var(--ce)}
+.jjpl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--ln)}
+.jjpl:first-of-type{border-top:0}.jjpl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jjpl small{color:var(--mut)}
+.jjpls{font:800 22px "Barlow Condensed",sans-serif;color:var(--ce)}
 .jjsc{display:flex;flex-direction:column;align-items:center;gap:2px}
 .jjsc b{font:800 130px/.9 "Barlow Condensed",Impact,sans-serif;color:var(--ce)}.jjsc b small{font-size:.42em;color:var(--mut)}
-.jjsc span{font:800 36px/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}
+.jjsc>span{font:800 36px/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}.jjsc b span{font:inherit;color:inherit}
 .jjdots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:min(100%,360px)}
 .jjdots i{font-style:normal;display:grid;place-items:center;height:32px;border-radius:8px;background:rgba(246,242,234,.12);font:800 17px "Barlow Condensed",sans-serif}
 .jjdots i.ok{background:#22C55E;color:#062b16}.jjdots i.ko{background:#FF3B47;color:#fff}
@@ -486,14 +512,31 @@ const MODE_CHIP={apodo:'Modo apodo',detalle:'Por un detalle',trayectoria:'Trayec
 /* ¿Jugaron juntos?: cada pregunta es una pareja (opts[0] y opts[1]) con su respuesta (ans) y el dato (why) */
 const isJJ=c=>!!c&&c.mode==='juntos';
 const jjPair=cd=>[(cd&&cd.opts&&cd.opts[0])||{},(cd&&cd.opts&&cd.opts[1])||{}];
-const jjMiss=c=>c.cards.reduce((n,cd)=>n+jjPair(cd).filter(o=>!o.ph).length,0);
-const jjNoAns=c=>c.cards.filter(cd=>cd.ans!==true&&cd.ans!==false).length;
+const jjOrd=(c,g)=>{g=g==null?(c.game||0):g;return g===(c.game||0)?c.order:(((c.orders||[])[g])||[])};
+const jjMiss=(c,g)=>jjOrd(c,g).reduce((n,i)=>n+jjPair(c.cards[i]).filter(o=>!o.ph).length,0);
+const jjNoAns=(c,g)=>jjOrd(c,g).filter(i=>{const cd=c.cards[i];return cd&&cd.ans!==true&&cd.ans!==false}).length;
 const jjLv=(pos,n)=>{const f=n>1?pos/(n-1):0;return f<.25?['Fácil',TC.g]:f<.7?['Media',TC.y]:['Difícil',TC.r]};
 function mkJJ(id,rows){
   const cards=rows.map((r,i)=>{const A={id:uid(),n:r[0]||'',a:'',ph:'',cx:50,cy:30,z:1},B={id:uid(),n:r[1]||'',a:'',ph:'',cx:50,cy:30,z:1};return{pct:PCTS[i]||0,sel:A.id,opts:[A,B],ans:r[2]==null?null:!!r[2],why:r[3]||''}});
-  return{id,emoji:'🤝',name:'¿Jugaron juntos?',hook:'¿JUGARON JUNTOS?',phrase:'Te muestro dos jugadores y me dices si jugaron juntos o no. Son 10, de la más fácil a la más difícil.',mode:'juntos',showName:false,cards,order:cards.map((_,i)=>i),tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
+  const order=cards.map((_,i)=>i);
+  return{id,emoji:'🤝',name:'¿Jugaron juntos?',hook:'¿JUGARON JUNTOS?',phrase:'Te muestro dos jugadores y me dices si jugaron juntos o no. Son 10, de la más fácil a la más difícil.',mode:'juntos',showName:false,cards,order,orders:[order.slice()],games:1,game:0,plays:[],tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
 }
 function jjFill(c,o){if(!isJJ(c)||!o||!o.ph||!o.n)return 0;const n=norm(o.n);let k=0;c.cards.forEach(cd=>cd.opts.forEach(x=>{if(x!==o&&!x.ph&&x.n&&norm(x.n)===n){x.ph=o.ph;x.cx=o.cx;x.cy=o.cy;x.z=o.z;k++}}));return k}
+function jjNote(R){const P=R.part||{},u=String(P.user||'').replace(/^@+/,'');return[P.name,u?(P.net==='ig'?'IG @':'TikTok @')+u:'',jjScore(R).ok+'/'+R.list.length].filter(Boolean).join(' · ')}
+function jjSavePlay(){
+  const R=S.rec,c=R&&cat(R.cid);if(!c||!isJJ(c))return;const sc=jjScore(R);if(!sc.n)return;const P=R.part||{};
+  c.plays=c.plays||[];let p=c.plays.find(x=>x.id===R.tid);if(!p){p={id:R.tid,at:Date.now(),g:c.game||0};c.plays.unshift(p)}
+  Object.assign(p,{name:String(P.name||'').trim(),user:String(P.user||'').trim().replace(/^@+/,''),net:P.net||'tt',ok:sc.ok,n:R.list.length,by:(S.me&&S.me.name)||''});
+  c.plays=c.plays.slice(0,80);save(c);
+  if(S.ev&&evOf(S.ev)&&(p.name||p.user))rateTake(null,jjNote(R));
+}
+function jjWire(R,go){
+  const nm=$('#jjname'),us=$('#jjuser');
+  if(nm){nm.addEventListener('input',()=>{R.part.name=nm.value;const w=$('#jjwho');if(w)w.textContent=nm.value.trim()});nm.addEventListener('change',()=>{R.part.name=nm.value.trim();jjSavePlay()})}
+  if(us){us.addEventListener('input',()=>{R.part.user=us.value.replace(/^@+/,'')});us.addEventListener('change',()=>{R.part.user=us.value.trim().replace(/^@+/,'');jjSavePlay()})}
+  if(!go)return;const el=$('#jjnum');if(!el)return;let k=0;
+  R.list.forEach((it,i)=>{const a=R.res[i],good=(a==='si'||a==='no')&&(it.ans===true||it.ans===false)&&((a==='si')===it.ans);if(good)setTimeout(()=>{const e2=$('#jjnum');if(!e2)return;e2.textContent=String(++k);e2.classList.remove('bump');void e2.offsetWidth;e2.classList.add('bump')},Math.round((.45+i*.16)*1000)+180)});
+}
 function jjScore(R){let ok=0,n=0;R.list.forEach((it,i)=>{const r=R.res[i];if((r==='si'||r==='no')&&(it.ans===true||it.ans===false)){n++;if((r==='si')===it.ans)ok++}});return{ok,n}}
 const APH={jugador:'Apodo o nota (opcional)',apodo:'Apodo (la respuesta)',detalle:'Pista: peinado, ojos, tatuaje o celebración',trayectoria:'Nota (opcional)'};
 const FULL={cx:50,cy:30,z:1};
@@ -538,7 +581,11 @@ function moveSlot(c,p,q){
 function crestNames(cs){const m=new Map();(Array.isArray(cs)?cs:[cs]).forEach(c=>((c&&c.cards)||[]).forEach(cd=>cd.opts.forEach(o=>clubs(o.tr).forEach(n=>{const k=ckey(n);if(!m.has(k))m.set(k,noFlag(n))}))));return[...m.values()]}
 function missCr(c,g){const s=new Set();c.cards.forEach(cd=>{const o=optFor(c,cd,g);if(o)clubs(o.tr).forEach(n=>{if(!crestRef(n))s.add(ckey(n))})});return s.size}
 function optFor(c,cd,g){if((c.game||0)===g)return selOpt(cd);const id=cd.sels&&cd.sels[g];return cd.opts.find(o=>o.id===id)||null}
-function setGame(c,g){const cur=c.game||0;c.cards.forEach(cd=>{cd.sels=cd.sels||[cd.sel];cd.sels[cur]=cd.sel;if(!cd.sels[g]){let o=cd.opts[g];if(!o){o={id:uid(),n:'',a:'',ph:'',cx:50,cy:30,z:1};cd.opts.push(o)}cd.sels[g]=o.id}cd.sel=cd.sels[g]});c.game=g;c.games=Math.max(nGames(c),g+1);save(c)}
+function setGame(c,g){
+  if(isJJ(c)){const cur=c.game||0;c.orders=(c.orders&&c.orders.length?c.orders:[c.order.slice()]).map(o=>o.slice());c.orders[cur]=c.order.slice();
+    if(!c.orders[g]){const base=c.cards.length,nc=mkJJ('x',Array.from({length:10},()=>['','',null,''])).cards;c.cards.push(...nc);c.orders[g]=nc.map((_,i)=>base+i)}
+    c.order=c.orders[g].slice();c.game=g;c.games=c.orders.length;save(c);return}
+  const cur=c.game||0;c.cards.forEach(cd=>{cd.sels=cd.sels||[cd.sel];cd.sels[cur]=cd.sel;if(!cd.sels[g]){let o=cd.opts[g];if(!o){o={id:uid(),n:'',a:'',ph:'',cx:50,cy:30,z:1};cd.opts.push(o)}cd.sels[g]=o.id}cd.sel=cd.sels[g]});c.game=g;c.games=Math.max(nGames(c),g+1);save(c)}
 const gameBar=c=>`<div class="games">${Array.from({length:nGames(c)},(_,g)=>`<button class="btn sm ${((c.game||0)===g)?'on':''}" data-act="game" data-c="${esc(c.id)}" data-g="${g}">Juego ${g+1}</button>`).join('')}<button class="btn sm" data-act="game" data-c="${esc(c.id)}" data-g="${nGames(c)}" aria-label="Nuevo juego">+</button></div>`;
 
 /* ---------- configuración de la nube del equipo ---------- */
@@ -827,10 +874,10 @@ async function boot(){
 /* ---------- vistas ---------- */
 const ik=it=>it.t==='e'?'e:'+it.e:it.t==='v'?'v:'+it.id:'r:'+it.c+':'+it.g;
 const itemOk=it=>it.t==='e'?!!enc(it.e):it.t==='v'?!!it.id:!!cat(it.c);
-function photosOkG(c,g){if(isJJ(c))return c.cards.filter(cd=>jjPair(cd).every(o=>o.ph)).length;return c.cards.filter(cd=>{const o=optFor(c,cd,g);return o&&o.ph}).length}
+function photosOkG(c,g){if(isJJ(c))return jjOrd(c,g).filter(i=>jjPair(c.cards[i]).every(o=>o.ph)).length;return c.cards.filter(cd=>{const o=optFor(c,cd,g);return o&&o.ph}).length}
 function missTr(c,g){return c.mode==='trayectoria'?c.cards.filter(cd=>{const o=optFor(c,cd,g);return!o||!clubs(o.tr).length}).length:0}
 function statusChips(c,g){
-  if(isJJ(c)){const f=jjMiss(c),na=jjNoAns(c);if(!f&&!na)return'<span class="chip ok">Listo para jugar</span>';return`${f?`<span class="chip wa">${f===1?'Falta 1 foto':`Faltan ${f} fotos`}</span>`:''}${na?`<span class="chip wa">${na===1?'Falta 1 respuesta':`Faltan ${na} respuestas`}</span>`:''}`}
+  if(isJJ(c)){const f=jjMiss(c,g),na=jjNoAns(c,g);if(!f&&!na)return'<span class="chip ok">Listo para jugar</span>';return`${f?`<span class="chip wa">${f===1?'Falta 1 foto':`Faltan ${f} fotos`}</span>`:''}${na?`<span class="chip wa">${na===1?'Falta 1 respuesta':`Faltan ${na} respuestas`}</span>`:''}`}
   const n=photosOkG(c,g),m=missTr(c,g),x=c.mode==='trayectoria'?missCr(c,g):0,f=c.cards.length-n;
   if(!f&&!m&&!x)return'<span class="chip ok">Listo para grabar</span>';
   return`${f?`<span class="chip wa">${f===1?'Falta 1 foto':`Faltan ${f} fotos`}</span>`:''}${m?`<span class="chip wa">${m} sin equipos</span>`:''}${x?`<span class="chip wa">${x===1?'Falta 1 escudo':`Faltan ${x} escudos`}</span>`:''}`;
@@ -868,9 +915,9 @@ function vHome(){
 function iosTip(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent),sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;return ios&&!sa&&!S.lock?'<p class="hint" style="margin-top:22px">En iPhone, para tenerla como app: Compartir → Agregar a inicio.</p>':''}
 function catCard(c){
   const g=c.game||0,ie=inEvents(c);
-  if(isJJ(c))return`<article class="cat"><div class="ct"><span class="em">${esc(c.emoji)}</span><h2>${esc(c.name)}</h2></div>
-  <div class="chips"><span class="chip">${c.cards.length} preguntas · sí o no</span>${statusChips(c,0)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
-  <div class="cbtn two"><button class="btn" data-act="prep" data-c="${esc(c.id)}">Preparar</button><button class="btn pri" data-act="start" data-c="${esc(c.id)}">Jugar ▶</button></div></article>`;
+  if(isJJ(c))return`<article class="cat"><div class="ct"><span class="em">${esc(c.emoji)}</span><h2>${esc(c.name)}</h2></div>${gameBar(c)}
+  <div class="chips"><span class="chip">${jjOrd(c).length} preguntas · sí o no</span>${statusChips(c,g)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
+  <div class="cbtn two"><button class="btn" data-act="prep" data-c="${esc(c.id)}" data-g="${g}">Preparar</button><button class="btn pri" data-act="start" data-c="${esc(c.id)}" data-g="${g}">Jugar ▶</button></div></article>`;
   return`<article class="cat"><div class="ct"><span class="em">${esc(c.emoji)}</span><h2>${esc(c.name)}</h2></div>
   ${gameBar(c)}<div class="chips">${statusChips(c,g)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
   <div class="cbtn"><button class="btn" data-act="prep" data-c="${esc(c.id)}">Preparar</button><button class="btn" data-act="placas" data-c="${esc(c.id)}">Placas</button><button class="btn pri" data-act="start" data-c="${esc(c.id)}">Iniciar ▶</button></div></article>`;
@@ -924,7 +971,7 @@ const MODE_TXT={juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',t
 const gKey=g=>g.t==='r'?'c:'+g.c:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
 const gKeys=g=>g.t==='r'?g.gs.map(x=>'r:'+g.c+':'+x):[ik(g.it)];
 function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k)&&!t.del);return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
-const missAll=(c,g)=>isJJ(c)?jjMiss(c):(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
+const missAll=(c,g)=>isJJ(c)?jjMiss(c,g):(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
 /* estados: por grabar → grabado (por editar) → editado → publicado */
 const ST=[['todo','Por grabar'],['grab','Grabado'],['ed','Editado'],['pub','Publicado']];
 const STL={todo:'Por grabar',grab:'Por editar',ed:'Editado',pub:'Publicado'},ORD={todo:0,grab:1,ed:2,pub:3};
@@ -1192,7 +1239,7 @@ function vItem(e,key){
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
     const jj=isJJ(c);
-    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?`¿Jugaron juntos? · ${c.cards.length} preguntas, de la más fácil a la más difícil`:`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
+    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`:`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button>${jj?'':`<button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">${jj?'Jugar ▶':'Iniciar ▶'}</button></div>
     <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
@@ -1227,15 +1274,17 @@ function vPrepJJ(c){
       <div class="seg" style="margin:8px 0">${yn(true)}${yn(false)}</div>
       <input class="in" data-jf="why" data-k="${ci}" value="${esc(cd.why||'')}" placeholder="Dónde o cuándo (sale al revelar)" aria-label="Dato">
       <div class="ob" style="margin-top:8px"><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(A.id)}">📷 Foto 1</button><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(B.id)}">📷 Foto 2</button></div></details></div>`}).join('');
-  const f=jjMiss(c),na=jjNoAns(c);
+  const f=jjMiss(c),na=jjNoAns(c),G=c.game||0,plays=(c.plays||[]).filter(x=>(x.g||0)===G).slice(0,40);
+  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`:'';
   return`<div class="top"><button class="btn sm" data-act="home">‹ ${S.it?'Volver':'Inicio'}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Jugar</button></div>
+  ${gameBar(c)}
   <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-cf="emoji" value="${esc(c.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-cf="name" value="${esc(c.name)}"></label></div>
   <label class="fld"><span>Título del video (el gancho)</span><input class="in" data-cf="hook" value="${esc(c.hook||'')}" placeholder="${esc(c.name)}"></label>
   <label class="fld"><span>Lo que dices al inicio del video</span><textarea data-cf="phrase">${esc(c.phrase)}</textarea></label>
   <div class="tools"><div class="brow"><button class="btn pri" data-act="links">📥 Pegar links</button></div></div>
   <p class="hint" style="text-align:left">${f?`Faltan ${f} foto${f>1?'s':''}: toca el + del jugador → 🔎 Buscar abre Google Imágenes → mantén presionada la foto → Copiar → 📋 Pegar. Si el jugador ya está en otro juego, usa 🗂️ Del banco.`:'Todas las fotos están listas.'}${na?` Faltan ${na} respuesta${na>1?'s':''}: ábrela en Editar.`:''} El orden es el de grabación, de la más fácil a la más difícil.</p>
-  ${rows}
-  <div class="brow tight" style="margin-top:16px"><button class="btn sm" data-act="dup">Duplicar para la Parte 2</button><button class="btn sm dan" data-act="delcat">Borrar</button></div>`;
+  ${rows}${playsBlk}
+  <div class="brow tight" style="margin-top:16px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm dan" data-act="delcat">Borrar</button></div>`;
 }
 function vPrep(c){
   if(isJJ(c))return vPrepJJ(c);
@@ -1314,7 +1363,7 @@ function openPick(){
   const has=k=>(e.items||[]).some(it=>ik(it)===k);
   const old=$('#ov .sh'),st=old?old.scrollTop:0;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Juegos · ${esc(e.name)}</h3><p class="hint" style="text-align:left">Toca un juego para meterlo o sacarlo del evento. «+ Juego» arma otra versión de esa dinámica con otros jugadores.</p>
-  ${S.cats.map(c=>isJJ(c)?(k0=>`<div class="pk"><b>${esc(c.emoji)} ${esc(c.name)}</b><div class="games"><button class="btn sm ${has(k0)?'on':''}" data-act="pk" data-k="${esc(k0)}">${has(k0)?'✓ En el evento':'Meter al evento'}</button></div></div>`)('r:'+c.id+':0'):`<div class="pk"><b>${esc(c.emoji)} ${esc(c.name)}</b><div class="games">${Array.from({length:nGames(c)},(_,g)=>{const k='r:'+c.id+':'+g;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}Juego ${g+1}</button>`}).join('')}<button class="btn sm" data-act="pknew" data-c="${esc(c.id)}">+ Juego</button></div></div>`).join('')}
+  ${S.cats.map(c=>`<div class="pk"><b>${esc(c.emoji)} ${esc(c.name)}</b><div class="games">${Array.from({length:nGames(c)},(_,g)=>{const k='r:'+c.id+':'+g;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}Juego ${g+1}</button>`}).join('')}<button class="btn sm" data-act="pknew" data-c="${esc(c.id)}">+ Juego</button></div></div>`).join('')}
   ${S.encs.length?`<div class="pk"><b>🗳️ Encuestas</b><div class="games">${S.encs.map(p=>{const k='e:'+p.id;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}${esc(short(p.q,38))}</button>`}).join('')}</div></div>`:''}
   <button class="btn pri" style="width:100%;margin-top:12px" data-act="closesheet">Listo</button></div></div>`;
   const ns=$('#ov .sh');if(ns)ns.scrollTop=st;
@@ -1369,7 +1418,7 @@ function drawRec(){
   const R=S.rec;if(!R)return;const c=cat(R.cid);if(!c){recExit();return}const L=R.list,inLv=R.i>=0&&R.i<L.length;
   const top=(mid,right)=>`<div class="rtop"><div class="rtl"><button class="ib" data-act="rx" aria-label="Salir">✕</button>${inLv&&!S.lock?'<button class="ib sm" data-act="redit" aria-label="Cambiar la foto">✏️</button>':''}</div>${mid}<div class="rtr">${right||''}</div></div>`;
   let body;
-  if(isJJ(c)){$('#ov').innerHTML=`<div class="rec jjrec" id="rec">${recJJ(c,R)}</div>`;const nt=$('#rnote');if(nt)nt.addEventListener('change',()=>rateTake(null,nt.value.trim()));return}
+  if(isJJ(c)){const go=R.i>=R.list.length&&!R.endShown;$('#ov').innerHTML=`<div class="rec jjrec" id="rec">${recJJ(c,R)}</div>`;jjWire(R,go);return}
   if(R.i<0){body=top(`<div class="prog">${esc(c.name)}</div>`)+`
    <div class="rcard"><img src="logo.webp" alt="" style="width:96px"><h2>El Reto del 100%</h2>${nGames(c)>1?`<div class="prog">Juego ${(c.game||0)+1}</div>`:''}<div class="q">«${esc(c.phrase)}»</div><button class="btn pri" data-act="rn">Empezar</button></div>`}
   else if(R.i>=L.length){
@@ -1403,18 +1452,24 @@ function drawRec(){
 }
 function recJJ(c,R){
   const L=R.list,top=(mid,right)=>`<div class="rtop"><div class="rtl"><button class="ib" data-act="rx" aria-label="Salir">✕</button></div>${mid}<div class="rtr">${right||''}</div></div>`,sc=jjScore(R);
-  if(R.i<0)return top(`<div class="prog">${esc(c.name)}</div>`)+`<div class="rcard"><img src="logo.webp" alt="" style="width:96px"><h2>${esc(c.hook||'¿Jugaron juntos?')}</h2><div class="q">«${esc(c.phrase)}»</div><button class="btn pri" data-act="rn">Empezar</button></div>`;
+  const ng=nGames(c),gl=ng>1?` · Juego ${(c.game||0)+1}`:'';
+  if(R.i<L.length)R.endShown=false;
+  if(R.i<0)return top(`<div class="prog">${esc(c.name)}</div>`)+`<div class="rcard"><img src="logo.webp" alt="" style="width:96px"><h2>${esc(c.hook||'¿Jugaron juntos?')}</h2>${gl?`<div class="jjlv"><span style="background:var(--ce)">${esc(gl.slice(3))}</span></div>`:''}<div class="q">«${esc(c.phrase)}»</div><button class="btn pri" data-act="rn">Empezar</button></div>`;
   if(R.i>=L.length){
-    const ev=S.ev&&evOf(S.ev),tk=S.takes.find(t=>t.id===R.tid),r=tk&&tk.r,n=L.length,ok=sc.ok;
-    const msg=ok===n?'¡Perfecto!':ok>=n*.8?'¡Crack!':ok>=n*.5?'¡Bien jugado!':'¡Buen intento!';
-    return top('<div class="prog">Resultado</div>')+`<div class="rcard"><div class="rend">
-    <div class="jjsc"><b>${ok}<small>/${n}</small></b><span>${msg}</span></div>
-    <div class="jjdots">${L.map((it,i)=>{const a=R.res[i],has=(a==='si'||a==='no')&&(it.ans===true||it.ans===false),good=has&&((a==='si')===it.ans);return`<i class="${has?(good?'ok':'ko'):''}">${i+1}</i>`}).join('')}</div>
-    ${ev?`<div class="q2">¿Cómo quedó este video?</div><div class="rate3">${RATE.map(([k,l])=>`<button class="btn ${k} ${r===k?'on':''}" data-act="rrate" data-r="${k}">${l}</button>`).join('')}</div>
-    <input class="in" id="rnote" placeholder="Nombre del crack o nota (opcional)" value="${esc(tk&&tk.note||'')}" enterkeyhint="done" autocomplete="off">
-    <button class="btn pri" data-act="rsave">💾 Guardar</button>`:''}
-    <button class="btn" data-act="rr">Otra persona ▶</button>
-    <div class="brow"><button class="btn" data-act="rp">‹ Volver</button><button class="btn" data-act="rx">Salir</button></div></div></div>`;
+    const ev=S.ev&&evOf(S.ev),tk=S.takes.find(t=>t.id===R.tid),r=tk&&tk.r,n=L.length,ok=sc.ok,P=R.part||(R.part={name:'',user:'',net:'tt'}),go=!R.endShown;R.endShown=true;
+    const tier=ok===n?['🏆','¡Perfecto!','t4']:ok>=Math.ceil(n*.8)?['🥇','¡Crack!','t3']:ok>=Math.ceil(n*.5)?['⚽','¡Bien jugado!','t2']:['💪','¡Buen intento!','t1'];
+    const conf=go&&ok>=Math.ceil(n*.8)?`<div class="jjconf" aria-hidden="true">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37+11)%100}%;animation-delay:${(.9+(i%13)*.11).toFixed(2)}s;background:${['#00B8F2','#F6F2EA','#E8762C','#22C55E','#FFD54A'][i%5]}"></i>`).join('')}</div>`:'';
+    return top(`<div class="prog">Resultado${esc(gl)}</div>`)+`<div class="jjres ${tier[2]}${go?' go':''}">${conf}
+    <div class="jjhero"><div class="jjmed">${tier[0]}</div><div class="jjwho" id="jjwho">${esc(P.name||'')}</div>
+    <div class="jjsc"><b><span id="jjnum" data-to="${ok}">${go?0:ok}</span><small>/${n}</small></b><span>${tier[1]}</span></div>
+    <div class="jjdots">${L.map((it,i)=>{const a=R.res[i],has=(a==='si'||a==='no')&&(it.ans===true||it.ans===false),good=has&&((a==='si')===it.ans);return`<i class="${has?(good?'ok':'ko'):''}" style="animation-delay:${(.45+i*.16).toFixed(2)}s">${i+1}</i>`}).join('')}</div></div>
+    <div class="jjcap"><div class="jjcap-t">🎬 Para etiquetarle en el video</div>
+      <input class="in" id="jjname" placeholder="Nombre del crack" value="${esc(P.name)}" autocomplete="off" autocapitalize="words" enterkeyhint="next">
+      <div class="jjnet">${[['tt','TikTok'],['ig','Instagram']].map(([k,l])=>`<button class="btn sm ${P.net===k?'on':''}" data-act="jjnet" data-n="${k}">${l}</button>`).join('')}<input class="in" id="jjuser" placeholder="@usuario" value="${esc(P.user?'@'+P.user.replace(/^@+/,''):'')}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+      <small>Si es menor de edad, pide el usuario de su papá, su mamá o su escuela.</small></div>
+    ${ev?`<div class="rate3">${RATE.map(([k,l])=>`<button class="btn ${k} ${r===k?'on':''}" data-act="rrate" data-r="${k}">${l}</button>`).join('')}</div><button class="btn pri" data-act="rsave">💾 Guardar</button>`:''}
+    <button class="btn${ev?'':' pri'}" data-act="rr">Otra persona ▶</button>
+    <div class="brow"><button class="btn" data-act="rp">‹ Volver</button><button class="btn" data-act="rx">Salir</button></div></div>`;
   }
   const it=L[R.i],a=R.res[R.i],has=(a==='si'||a==='no'),[lv,col]=jjLv(R.i,L.length);
   const fig=o=>{const u=S.urls[o.ph];return`<figure><div class="ph">${u?`<img src="${esc(u)}" alt="" style="${imgStyle(o)}">`:'<div class="noimg">?</div>'}</div><figcaption>${esc(o.n||'—')}</figcaption></figure>`};
@@ -1452,7 +1507,7 @@ function rateTake(r,note){
   markDone(t);
 }
 function recGo(d){const R=S.rec;if(!R)return;const n=clamp(R.i+d,-1,R.list.length);if(n===R.i)return;R.i=n;R.rev=false;R.anim=false;if(n===R.list.length)saveRun();drawRec()}
-function saveRun(){const R=S.rec,c=cat(R.cid);if(!c||!Object.keys(R.res).length)return;c.last={res:clone(R.res),at:Date.now()};save(c)}
+function saveRun(){const R=S.rec,c=cat(R.cid);if(!c||!Object.keys(R.res).length)return;c.last={res:clone(R.res),at:Date.now()};save(c);if(isJJ(c))jjSavePlay()}
 function recExit(){if(S.rec)saveRun();S.rec=null;PH=null;$('#ov').innerHTML='';$('#ov2').innerHTML='';document.body.style.overflow='';wakeOff();render()}
 let tx=null,ty=null;
 document.addEventListener('touchstart',e=>{if((!S.rec&&!S.board)||$('#ov2 .sheet'))return;const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
@@ -1903,12 +1958,14 @@ document.addEventListener('click',async e=>{
     case'placas':if(isJJ(cat(t.dataset.c)))break;S.view='placas';S.cid=t.dataset.c;gotoGame(cat(S.cid),t.dataset.g);render();scrollTo(0,0);break;
     case'start':if(c){gotoGame(c,t.dataset.g);startRec(c)}break;
     case'jsi':case'jno':{const R=S.rec;if(!R||R.i<0||R.i>=R.list.length)break;R.res[R.i]=a==='jsi'?'si':'no';drawRec();break}
+    case'jjnet':{const R=S.rec;if(!R)break;R.part=R.part||{name:'',user:'',net:'tt'};const nm=$('#jjname'),us=$('#jjuser');if(nm)R.part.name=nm.value.trim();if(us)R.part.user=us.value.trim().replace(/^@+/,'');R.part.net=t.dataset.n;jjSavePlay();drawRec();break}
+    case'jjcopy':{const u=t.dataset.u;try{navigator.clipboard.writeText(u).then(()=>toast('Copiado: '+u),()=>toast(u))}catch(e){toast(u)}break}
     case'jjans':{if(!c)break;const cd=c.cards[k],v=t.dataset.v==='1';cd.ans=cd.ans===v?null:v;save(c);render();break}
     case'newjj':{const id='j'+uid();const n=mkJJ(id,Array.from({length:10},()=>['','',null,'']));n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
     case'rn':recGo(1);break;case'rp':recGo(-1);break;case'rx':recExit();break;
     case'rv':{const R=S.rec;if(!R)break;R.rev=!R.rev;const rc=cat(R.cid);R.anim=R.rev&&!!rc&&rc.mode==='detalle';drawRec();break}
     case'mok':case'mko':{const v=a==='mok'?'ok':'ko';S.rec.res[S.rec.i]=S.rec.res[S.rec.i]===v?undefined:v;if(!S.rec.res[S.rec.i])delete S.rec.res[S.rec.i];drawRec();break}
-    case'rr':saveRun();S.rec.i=0;S.rec.res={};S.rec.rev=false;S.rec.anim=false;S.rec.tid='t'+uid();drawRec();break;
+    case'rr':saveRun();S.rec.part=null;S.rec.endShown=false;S.rec.i=0;S.rec.res={};S.rec.rev=false;S.rec.anim=false;S.rec.tid='t'+uid();drawRec();break;
     case'rpl':{const id=S.rec.cid;recExit();S.view='placas';S.cid=id;render();scrollTo(0,0);break}
     case'newcat':{const id='c'+uid();const n=mk(id,'⚽','Nueva categoría','100% lo conoce cualquiera, 10% solo los cracks. Dime quién es.','jugador',PCTS.map(()=>[['']]),PCTS);n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
     case'dup':{const n=clone(c);n.id='c'+uid();n.name=c.name+' (copia)';n.pos=S.cats.indexOf(c)+1;S.cats.splice(n.pos,0,n);S.cats.forEach((x,i)=>{x.pos=i});S.cats.forEach(x=>save(x));S.view='prep';S.cid=n.id;render();scrollTo(0,0);toast('Copia creada: edítala sin tocar la original');break}
@@ -1919,7 +1976,7 @@ document.addEventListener('click',async e=>{
     case'zip':doZip(c);break;
     case'game':{setGame(c,+t.dataset.g);render();break}
     case'mode':c.mode=t.dataset.m;c.showName=c.mode==='apodo';save(c);render();break;
-    case'up':case'dn':{const p=+t.dataset.p,q=a==='up'?p-1:p+1;if(!c||q<0||q>=c.order.length)break;if(isJJ(c)){[c.order[p],c.order[q]]=[c.order[q],c.order[p]];fixPct(c)}else moveSlot(c,p,q);save(c);S.flash={cid:c.id,pos:q};render();setTimeout(()=>{S.flash=null},1300);break}
+    case'up':case'dn':{const p=+t.dataset.p,q=a==='up'?p-1:p+1;if(!c||q<0||q>=c.order.length)break;if(isJJ(c)){[c.order[p],c.order[q]]=[c.order[q],c.order[p]];fixPct(c);if(c.orders)c.orders[c.game||0]=c.order.slice()}else moveSlot(c,p,q);save(c);S.flash={cid:c.id,pos:q};render();setTimeout(()=>{S.flash=null},1300);break}
     case'addopt':{const no={id:uid(),n:'',a:'',ph:'',cx:50,cy:30,z:1};c.cards[k].opts.push(no);S.open[c.id+k]=1;save(c);render();break}
     case'delopt':{const cd=c.cards[k];cd.opts=cd.opts.filter(o=>o.id!==oid);if(cd.sel===oid)cd.sel=cd.opts[0].id;save(c);render();break}
     case'rmph':{const o=c.cards[k].opts.find(x=>x.id===oid);if(o){o.ph='';save(c);render()}break}
