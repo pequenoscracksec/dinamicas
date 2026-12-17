@@ -242,6 +242,14 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .jjv span{display:block;margin-top:3px;font:700 17px/1.25 Barlow,sans-serif}
 .jjb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .jjb .btn{min-height:68px;font:800 40px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.jjb.em .btn{font-size:clamp(26px,7.6vw,34px);letter-spacing:.01em;white-space:nowrap;padding:0 6px}
+.emclue{position:relative;flex:1;min-height:0;margin-top:10px;border-radius:22px;border:4px solid var(--ce);background:#fff;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 3px var(--dp),0 0 26px rgba(0,184,242,.3)}
+.emclue img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;box-sizing:border-box}
+.emtx{font-size:clamp(56px,18vw,110px);line-height:1.2;text-align:center;padding:12px;overflow-wrap:anywhere;color:#0A2A4A}
+.jjv .emn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;font:800 clamp(28px,8.5vw,40px)/1.05 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}
+.jjv .emn img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.row.em .rh{grid-template-columns:28px 66px minmax(0,1fr) auto;gap:8px}.row.em .thumb{width:66px;height:66px;background:#fff;color:#0A2A4A}
+.row.em .thumb img{width:100%;height:100%}.emth{font-size:22px;line-height:1.1;padding:2px;text-align:center;overflow:hidden}
 .jjb .btn.si.on{background:#22C55E;border-color:#22C55E;color:#062b16}.jjb .btn.no.on{background:#FF3B47;border-color:#FF3B47;color:#fff}
 .jjok{display:grid;place-items:center;height:48px;border-radius:999px;background:rgba(34,197,94,.18);color:#a7f3c4;font:800 22px "Barlow Condensed",Impact,sans-serif}
 .jjres{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:9px;padding:4px 2px 0;overflow-x:hidden;overflow-y:auto}
@@ -508,18 +516,26 @@ const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLow
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'reto';
 const short=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 const MODES=[['jugador','Jugador'],['apodo','Apodo'],['detalle','Detalle'],['trayectoria','Trayectoria']];
-const MODE_CHIP={apodo:'Modo apodo',detalle:'Por un detalle',trayectoria:'Trayectoria',juntos:'¿Jugaron juntos?'};
+const MODE_CHIP={apodo:'Modo apodo',detalle:'Por un detalle',trayectoria:'Trayectoria',juntos:'¿Jugaron juntos?',emoji:'Con emojis'};
 /* ¿Jugaron juntos?: cada pregunta es una pareja (opts[0] y opts[1]) con su respuesta (ans) y el dato (why) */
-const isJJ=c=>!!c&&c.mode==='juntos';
+const isJJ=c=>!!c&&(c.mode==='juntos'||c.mode==='emoji');
+/* Adivina con emojis: cada tarjeta tiene una sola opción (opts[0]) con la respuesta (n), la pista en imagen (ph) o en emojis escritos (e) y un dato (why). ans siempre es true: SÍ = acertó */
+const isEM=c=>!!c&&c.mode==='emoji';
+const emHas=o=>!!(o&&(o.ph||String(o.e||'').trim()));
 const jjPair=cd=>[(cd&&cd.opts&&cd.opts[0])||{},(cd&&cd.opts&&cd.opts[1])||{}];
 const jjOrd=(c,g)=>{g=g==null?(c.game||0):g;return g===(c.game||0)?c.order:(((c.orders||[])[g])||[])};
-const jjMiss=(c,g)=>jjOrd(c,g).reduce((n,i)=>n+jjPair(c.cards[i]).filter(o=>!o.ph).length,0);
-const jjNoAns=(c,g)=>jjOrd(c,g).filter(i=>{const cd=c.cards[i];return cd&&cd.ans!==true&&cd.ans!==false}).length;
+const jjMiss=(c,g)=>jjOrd(c,g).reduce((n,i)=>n+(isEM(c)?(emHas((c.cards[i]||{opts:[]}).opts[0])?0:1):jjPair(c.cards[i]).filter(o=>!o.ph).length),0);
+const jjNoAns=(c,g)=>jjOrd(c,g).filter(i=>{const cd=c.cards[i];if(isEM(c))return!cd||!cd.opts[0]||!String(cd.opts[0].n||'').trim();return cd&&cd.ans!==true&&cd.ans!==false}).length;
 const jjLv=(pos,n)=>{const f=n>1?pos/(n-1):0;return f<.25?['Fácil',TC.g]:f<.7?['Media',TC.y]:['Difícil',TC.r]};
 function mkJJ(id,rows){
   const cards=rows.map((r,i)=>{const A={id:uid(),n:r[0]||'',a:'',ph:'',cx:50,cy:30,z:1},B={id:uid(),n:r[1]||'',a:'',ph:'',cx:50,cy:30,z:1};return{pct:PCTS[i]||0,sel:A.id,opts:[A,B],ans:r[2]==null?null:!!r[2],why:r[3]||''}});
   const order=cards.map((_,i)=>i);
   return{id,emoji:'🤝',name:'¿Jugaron juntos?',hook:'¿JUGARON JUNTOS?',phrase:'Te muestro dos jugadores y me dices si jugaron juntos o no. Son 10, de la más fácil a la más difícil.',mode:'juntos',showName:false,cards,order,orders:[order.slice()],games:1,game:0,plays:[],tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
+}
+function mkEM(id,rows,o){
+  o=o||{};const cards=rows.map((r,i)=>{const A={id:uid(),n:r[0]||'',a:'',e:r[1]||'',ph:'',cx:50,cy:50,z:1};return{pct:PCTS[i]||0,sel:A.id,opts:[A],ans:true,why:r[2]||''}});
+  const order=cards.map((_,i)=>i);
+  return{id,emoji:o.emoji||'😎',name:o.name||'Adivina con emojis',hook:o.hook||'¿QUÉ EQUIPO ES?',phrase:o.phrase||'Te muestro unos emojis y tienes que adivinar qué equipo es. Del más fácil al más difícil.',mode:'emoji',showName:false,cards,order,orders:[order.slice()],games:1,game:0,plays:[],tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
 }
 function jjFill(c,o){if(!isJJ(c)||!o||!o.ph||!o.n)return 0;const n=norm(o.n);let k=0;c.cards.forEach(cd=>cd.opts.forEach(x=>{if(x!==o&&!x.ph&&x.n&&norm(x.n)===n){x.ph=o.ph;x.cx=o.cx;x.cy=o.cy;x.z=o.z;k++}}));return k}
 function jjNote(R){const P=R.part||{},u=String(P.user||'').replace(/^@+/,'');return[P.name,u?(P.net==='ig'?'IG @':'TikTok @')+u:'',jjScore(R).ok+'/'+R.list.length].filter(Boolean).join(' · ')}
@@ -583,7 +599,7 @@ function missCr(c,g){const s=new Set();c.cards.forEach(cd=>{const o=optFor(c,cd,
 function optFor(c,cd,g){if((c.game||0)===g)return selOpt(cd);const id=cd.sels&&cd.sels[g];return cd.opts.find(o=>o.id===id)||null}
 function setGame(c,g){
   if(isJJ(c)){const cur=c.game||0;c.orders=(c.orders&&c.orders.length?c.orders:[c.order.slice()]).map(o=>o.slice());c.orders[cur]=c.order.slice();
-    if(!c.orders[g]){const base=c.cards.length,nc=mkJJ('x',Array.from({length:10},()=>['','',null,''])).cards;c.cards.push(...nc);c.orders[g]=nc.map((_,i)=>base+i)}
+    if(!c.orders[g]){const base=c.cards.length,nc=isEM(c)?mkEM('x',Array.from({length:jjOrd(c,0).length||10},()=>['','',''])).cards:mkJJ('x',Array.from({length:10},()=>['','',null,''])).cards;c.cards.push(...nc);c.orders[g]=nc.map((_,i)=>base+i)}
     c.order=c.orders[g].slice();c.game=g;c.games=c.orders.length;save(c);return}
   const cur=c.game||0;c.cards.forEach(cd=>{cd.sels=cd.sels||[cd.sel];cd.sels[cur]=cd.sel;if(!cd.sels[g]){let o=cd.opts[g];if(!o){o={id:uid(),n:'',a:'',ph:'',cx:50,cy:30,z:1};cd.opts.push(o)}cd.sels[g]=o.id}cd.sel=cd.sels[g]});c.game=g;c.games=Math.max(nGames(c),g+1);save(c)}
 const gameBar=c=>`<div class="games">${Array.from({length:nGames(c)},(_,g)=>`<button class="btn sm ${((c.game||0)===g)?'on':''}" data-act="game" data-c="${esc(c.id)}" data-g="${g}">Juego ${g+1}</button>`).join('')}<button class="btn sm" data-act="game" data-c="${esc(c.id)}" data-g="${nGames(c)}" aria-label="Nuevo juego">+</button></div>`;
@@ -591,7 +607,7 @@ const gameBar=c=>`<div class="games">${Array.from({length:nGames(c)},(_,g)=>`<bu
 /* ---------- configuración de la nube del equipo ---------- */
 const SB='https://pkgxbwhbvdrhywknwnbp.supabase.co/rest/v1/';
 const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrZ3hid2hidmRyaHl3a253bmJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzM4MTksImV4cCI6MjExMjMwOTgxOX0.h5HkhYsGuT3MAHv_ATTeOEbUmhxW42mbvGvhYCggisU';
-const PACKS=['fotos-1.pack','fotos-2.pack','fotos-3.pack','fotos-4.pack','fotos-5.pack','fotos-6.pack','fotos-7.pack'];
+const PACKS=['fotos-1.pack','fotos-2.pack','fotos-3.pack','fotos-4.pack','fotos-5.pack','fotos-6.pack','fotos-7.pack','fotos-8.pack'];
 const KOF={retos:'r',eventos:'e',encuestas:'p',escudos:'x',tomas:'t'};
 
 /* ---------- almacenamiento local (IndexedDB) ---------- */
@@ -874,9 +890,10 @@ async function boot(){
 /* ---------- vistas ---------- */
 const ik=it=>it.t==='e'?'e:'+it.e:it.t==='v'?'v:'+it.id:'r:'+it.c+':'+it.g;
 const itemOk=it=>it.t==='e'?!!enc(it.e):it.t==='v'?!!it.id:!!cat(it.c);
-function photosOkG(c,g){if(isJJ(c))return jjOrd(c,g).filter(i=>jjPair(c.cards[i]).every(o=>o.ph)).length;return c.cards.filter(cd=>{const o=optFor(c,cd,g);return o&&o.ph}).length}
+function photosOkG(c,g){if(isEM(c))return jjOrd(c,g).filter(i=>emHas((c.cards[i]||{opts:[]}).opts[0])).length;if(isJJ(c))return jjOrd(c,g).filter(i=>jjPair(c.cards[i]).every(o=>o.ph)).length;return c.cards.filter(cd=>{const o=optFor(c,cd,g);return o&&o.ph}).length}
 function missTr(c,g){return c.mode==='trayectoria'?c.cards.filter(cd=>{const o=optFor(c,cd,g);return!o||!clubs(o.tr).length}).length:0}
 function statusChips(c,g){
+  if(isEM(c)){const f=jjMiss(c,g),na=jjNoAns(c,g);if(!f&&!na)return'<span class="chip ok">Listo para jugar</span>';return`${f?`<span class="chip wa">${f===1?'Falta 1 pista':`Faltan ${f} pistas`}</span>`:''}${na?`<span class="chip wa">${na===1?'Falta 1 respuesta':`Faltan ${na} respuestas`}</span>`:''}`}
   if(isJJ(c)){const f=jjMiss(c,g),na=jjNoAns(c,g);if(!f&&!na)return'<span class="chip ok">Listo para jugar</span>';return`${f?`<span class="chip wa">${f===1?'Falta 1 foto':`Faltan ${f} fotos`}</span>`:''}${na?`<span class="chip wa">${na===1?'Falta 1 respuesta':`Faltan ${na} respuestas`}</span>`:''}`}
   const n=photosOkG(c,g),m=missTr(c,g),x=c.mode==='trayectoria'?missCr(c,g):0,f=c.cards.length-n;
   if(!f&&!m&&!x)return'<span class="chip ok">Listo para grabar</span>';
@@ -916,7 +933,7 @@ function iosTip(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent),sa=naviga
 function catCard(c){
   const g=c.game||0,ie=inEvents(c);
   if(isJJ(c))return`<article class="cat"><div class="ct"><span class="em">${esc(c.emoji)}</span><h2>${esc(c.name)}</h2></div>${gameBar(c)}
-  <div class="chips"><span class="chip">${jjOrd(c).length} preguntas · sí o no</span>${statusChips(c,g)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
+  <div class="chips"><span class="chip">${isEM(c)?`${jjOrd(c).length} para adivinar`:`${jjOrd(c).length} preguntas · sí o no`}</span>${statusChips(c,g)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
   <div class="cbtn two"><button class="btn" data-act="prep" data-c="${esc(c.id)}" data-g="${g}">Preparar</button><button class="btn pri" data-act="start" data-c="${esc(c.id)}" data-g="${g}">Jugar ▶</button></div></article>`;
   return`<article class="cat"><div class="ct"><span class="em">${esc(c.emoji)}</span><h2>${esc(c.name)}</h2></div>
   ${gameBar(c)}<div class="chips">${statusChips(c,g)}${ie.length?`<span class="chip">${esc(ie.join(' · '))}</span>`:''}</div>
@@ -929,7 +946,7 @@ function encCard(p){
   <div class="cbtn"><button class="btn" data-act="tablero" data-p="${esc(p.id)}">Tablero</button><button class="btn" data-act="encplacas" data-p="${esc(p.id)}">Placas</button><button class="btn pri" data-act="contar" data-p="${esc(p.id)}">Contar ▶</button></div></article>`;
 }
 function vBanco(){
-  return`<div class="cats">${S.cats.map(catCard).join('')}<button class="btn newcat" data-act="newcat">+ Nueva categoría</button><button class="btn newcat" data-act="newjj">+ Nuevo ¿Jugaron juntos?</button></div>
+  return`<div class="cats">${S.cats.map(catCard).join('')}<button class="btn newcat" data-act="newcat">+ Nueva categoría</button><button class="btn newcat" data-act="newjj">+ Nuevo ¿Jugaron juntos?</button><button class="btn newcat" data-act="newem">+ Nuevo Adivina con emojis</button></div>
   <h3 class="sect">Encuestas · Le preguntamos a 100 cracks</h3>
   <div class="cats">${S.encs.map(encCard).join('')}<button class="btn newcat" data-act="newenc">+ Nueva encuesta</button></div>
   <section class="sec"><h3>Respaldo</h3><p>Todo se comparte solo con el equipo. El respaldo es un archivo con todo, fotos incluidas, por si acaso.</p>
@@ -967,7 +984,7 @@ function evVidG(e,G,i){
   <div class="chips">${doneBtn(e,k)}</div>${rate3(e,k)}
   ${u||!S.lock?`<div class="cbtn" style="margin-top:8px">${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">🔗 Abrir link</a>`:''}${S.lock?'':`<button class="btn" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar</button>`}</div>`:''}</article>`;
 }
-const MODE_TXT={juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Trayectoria con escudos',detalle:'Reconócelo por el detalle',apodo:'Reto de apodos'};
+const MODE_TXT={emoji:'Adivina con emojis',juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Trayectoria con escudos',detalle:'Reconócelo por el detalle',apodo:'Reto de apodos'};
 const gKey=g=>g.t==='r'?'c:'+g.c:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
 const gKeys=g=>g.t==='r'?g.gs.map(x=>'r:'+g.c+':'+x):[ik(g.it)];
 function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k)&&!t.del);return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
@@ -1055,7 +1072,7 @@ const WHO=[['1','1 persona'],['24','2 a 4'],['5','5 o más']],WHOF={'1':'👤 1'
 const whoOf=(e,G)=>(e.who&&e.who[gKey(G)])||[];
 function whoTxt(w){const h=x=>w.includes(x);if(!w.length)return'';if(w.length===3)return'👥 Todos';if(h('1')&&h('24'))return'👥 1 a 4';if(h('24')&&h('5'))return'👥 2+';if(h('1')&&h('5'))return'👥 1 o 5+';return h('1')?'👤 1':h('24')?'👥 2 a 4':'👥 5+'}
 function icoOf(o,fb){const r=o&&o.ico&&crestRef(o.ico),u=r&&S.urls[r];return u?`<img src="${esc(u)}" alt="">`:esc((o&&o.emoji)||fb)}
-const MODE_SUB={juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Adivina por los escudos',detalle:'Solo se ve una franja de la cara',apodo:'Adivina por el apodo'};
+const MODE_SUB={emoji:'Adivina con emojis',juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Adivina por los escudos',detalle:'Solo se ve una franja de la cara',apodo:'Adivina por el apodo'};
 function evRow(e,G,i){
   const ks=gKeys(G),ss=ks.map(k=>stOf(e,k));let ico,title,sub;
   if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name;sub=(MODE_SUB[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(ss.includes('todo')&&G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
@@ -1218,6 +1235,7 @@ function vTakes(e){
   ${T.length?sec('edit','🔥 Para editar')+sec('maybe','👍 Posibles')+sec('','Sin calificar')+sec('no','👎 No van')+sec('del','🗑️ Borrados'):'<p class="hint" style="text-align:left">Todavía no hay nada. Al terminar un reto, califícalo y toca 💾 Guardar.</p>'}`;
 }
 function stepsFor(m){
+  if(m==='emoji')return['Pon al crack frente a la cámara con el celular de la app en la mano o en el trípode.','Toca Jugar ▶ y di la frase de inicio.','Salen los emojis: el crack dice qué equipo o jugador es. Toca ✅ ACERTÓ o ❌ FALLÓ y la app muestra la respuesta.','› pasa al siguiente. Al final sale su puntaje y anotas su nombre y su usuario para etiquetarle.'];
   if(m==='juntos')return['Pon al crack frente a la cámara con el celular de la app en la mano o en el trípode.','Toca Jugar ▶ y di la frase de inicio.','Salen dos jugadores con su nombre: el crack dice si jugaron juntos o no. Toca SÍ o NO con lo que respondió y la app le dice si acertó, con el dato de dónde jugaron.','› pasa a la siguiente. Al final sale su puntaje (7/10, 10/10) y calificas el video: 🔥 Editar, 👍 Posible o 👎 No va.'];
   const mid={jugador:'Sale la foto del 100%: el crack dice quién es. Toca 👁 para mostrar la respuesta y › para pasar al siguiente.',
     trayectoria:'Salen los escudos de los equipos por los que pasó, en orden. El crack adivina quién es; 👁 muestra la foto y el nombre.',
@@ -1239,7 +1257,7 @@ function vItem(e,key){
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
     const jj=isJJ(c);
-    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`:`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
+    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?(isEM(c)?`Adivina con emojis · ${jjOrd(c,sg).length}, del más fácil al más difícil`:`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`):`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button>${jj?'':`<button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">${jj?'Jugar ▶':'Iniciar ▶'}</button></div>
     <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
@@ -1261,7 +1279,32 @@ function vItem(e,key){
   ${stBlk(e,k)}<div class="blk"><h3>Cómo quedó lo grabado</h3>${rate3(e,k)}</div>
   ${whoBlk(e,g)}${S.lock?'':`<div class="brow" style="margin:14px 0 30px"><button class="btn" data-act="dupv" data-v="${esc(it.id)}">🔁 Grabar otra vez</button><button class="btn" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar</button></div>`}`;
 }
+function vPrepEM(c){
+  const rows=c.order.map((ci,pos)=>{
+    const cd=c.cards[ci],A=cd.opts[0]||{},u=S.urls[A.ph],fl=S.flash&&S.flash.cid===c.id&&S.flash.pos===pos,ok=emHas(A)&&String(A.n||'').trim();
+    const clue=u?`<img src="${esc(u)}" alt="" style="object-fit:contain;background:#fff">`:A.e?`<span class="emth">${esc(A.e)}</span>`:'+';
+    return`<div class="row em${fl?' fl':''}" style="--t:${ok?TC.g:'#5b6b80'}"><div class="rh"><div class="rpos">${pos+1}</div><button class="thumb emt" data-act="ph" data-k="${ci}" data-o="${esc(A.id)}" aria-label="Pista de ${esc(A.n||'esta tarjeta')}">${clue}</button>
+      <div class="rmain"><b>${esc(A.n||'Falta la respuesta')}</b><small>${emHas(A)?(u?'Pista en imagen':'Pista: '+esc(A.e)):'Falta la pista'}${cd.why?' · '+esc(cd.why):''}</small></div>
+      <div class="mv"><button class="btn" data-act="up" data-p="${pos}" aria-label="Subir">↑</button><button class="btn" data-act="dn" data-p="${pos}" aria-label="Bajar">↓</button></div></div>
+      <details data-k="${ci}" ${S.open[c.id+ci]?'open':''}><summary>Editar</summary>
+      <input class="in" data-f="n" data-k="${ci}" data-o="${esc(A.id)}" value="${esc(A.n)}" placeholder="Respuesta: equipo o jugador" aria-label="Respuesta">
+      <input class="in" data-f="e" data-k="${ci}" data-o="${esc(A.id)}" value="${esc(A.e||'')}" placeholder="Pista con emojis escritos (si no hay imagen)" aria-label="Emojis" style="margin-top:6px">
+      <input class="in" data-jf="why" data-k="${ci}" value="${esc(cd.why||'')}" placeholder="Dato que sale al revelar (opcional)" aria-label="Dato" style="margin-top:6px">
+      <div class="ob" style="margin-top:8px"><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(A.id)}">📷 Imagen de la pista</button><button class="btn sm dan" data-act="emdel" data-p="${pos}">Quitar</button></div></details></div>`}).join('');
+  const f=jjMiss(c),na=jjNoAns(c),G=c.game||0,plays=(c.plays||[]).filter(x=>(x.g||0)===G).slice(0,40);
+  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`:'';
+  return`<div class="top"><button class="btn sm" data-act="home">‹ ${S.it?'Volver':'Inicio'}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Jugar</button></div>
+  ${gameBar(c)}
+  <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-cf="emoji" value="${esc(c.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-cf="name" value="${esc(c.name)}"></label></div>
+  <label class="fld"><span>Pregunta en pantalla</span><input class="in" data-cf="hook" value="${esc(c.hook||'')}" placeholder="¿QUÉ EQUIPO ES?"></label>
+  <label class="fld"><span>Lo que dices al inicio del video</span><textarea data-cf="phrase">${esc(c.phrase)}</textarea></label>
+  <div class="tools"><div class="brow"><label class="btn pri">📷 Pistas en orden<input type="file" accept="image/*" multiple hidden data-act="batch"></label><button class="btn" data-act="emadd">+ Agregar</button></div></div>
+  <p class="hint" style="text-align:left">${f?`Faltan ${f} pista${f>1?'s':''}: «📷 Pistas en orden» pone las imágenes que elijas en las tarjetas vacías, de arriba abajo. Si no tienes imagen, escribe los emojis en Editar.`:'Todas las pistas están listas.'}${na?` Faltan ${na} respuesta${na>1?'s':''}: escríbelas en Editar.`:''} El orden es el de grabación, del más fácil al más difícil.</p>
+  ${rows}${playsBlk}
+  <div class="brow tight" style="margin-top:16px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm dan" data-act="delcat">Borrar</button></div>`;
+}
 function vPrepJJ(c){
+  if(isEM(c))return vPrepEM(c);
   const th=(ci,o,l)=>{const u=S.urls[o.ph];return`<button class="thumb" data-act="ph" data-k="${ci}" data-o="${esc(o.id)}" aria-label="Foto de ${esc(o.n||l)}">${u?`<img src="${esc(u)}" alt="" style="${imgStyle(o)}">`:'+'}</button>`};
   const rows=c.order.map((ci,pos)=>{
     const cd=c.cards[ci],[A,B]=jjPair(cd),fl=S.flash&&S.flash.cid===c.id&&S.flash.pos===pos;
@@ -1403,7 +1446,7 @@ function openEvEdit(e){
 }
 
 /* ---------- grabación ---------- */
-function recList(c){if(isJJ(c))return c.order.map((i,pos)=>{const cd=c.cards[i],[A,B]=jjPair(cd);return{pct:pos+1,o:A,b:B,k:i,ans:cd.ans,why:cd.why||''}});return c.order.map((i,pos)=>{const cd=c.cards[i];return{pct:pctAt(c,pos),o:selOpt(cd),k:i}})}
+function recList(c){if(isEM(c))return c.order.map((i,pos)=>{const cd=c.cards[i],A=cd.opts[0]||{};return{pct:pos+1,o:A,b:null,k:i,ans:true,why:cd.why||''}});if(isJJ(c))return c.order.map((i,pos)=>{const cd=c.cards[i],[A,B]=jjPair(cd);return{pct:pos+1,o:A,b:B,k:i,ans:cd.ans,why:cd.why||''}});return c.order.map((i,pos)=>{const cd=c.cards[i];return{pct:pctAt(c,pos),o:selOpt(cd),k:i}})}
 async function startRec(c){
   const list=recList(c);
   $('#ov2').innerHTML='';$('#ov').innerHTML=`<div class="rec"><div class="rcard"><h2>Preparando fotos…</h2></div></div>`;
@@ -1472,6 +1515,17 @@ function recJJ(c,R){
     <div class="brow"><button class="btn" data-act="rp">‹ Volver</button><button class="btn" data-act="rx">Salir</button></div></div>`;
   }
   const it=L[R.i],a=R.res[R.i],has=(a==='si'||a==='no'),[lv,col]=jjLv(R.i,L.length);
+  if(isEM(c)){
+    const o=it.o,u=S.urls[o.ph],cr=has&&o.n?crestRef(o.n):'',cu=cr&&S.urls[cr];
+    const clue=u?`<img src="${esc(u)}" alt="">`:o.e?`<span class="emtx">${esc(o.e)}</span>`:'<span class="emtx" style="color:#9aa">?</span>';
+    const ver=has?`<div class="jjv ${a==='si'?'ok':'ko'}"><b>${a==='si'?'✅ ¡Acertó!':'❌ Falló'}</b><span class="emn">${cu?`<img src="${esc(cu)}" alt="">`:''}${esc(o.n||'Sin respuesta')}</span>${it.why?`<span>${esc(it.why)}</span>`:''}</div>`:'';
+    return top(`<div class="prog">${R.i+1}/${L.length}<i><b style="width:${(R.i+1)*100/L.length}%"></b></i></div>`,`<span class="jjok" aria-label="Aciertos">✓${sc.ok}</span>`)+`
+  <div class="jjq">${esc(c.hook||'¿QUÉ EQUIPO ES?')}</div><div class="jjlv"><span style="background:${col}">${R.i+1} · ${lv}</span></div>
+  <div class="emclue">${clue}</div>
+  ${ver}
+  <div class="jjb em"><button class="btn si ${a==='si'?'on':''}" data-act="jsi">✓ ACERTÓ</button><button class="btn no ${a==='no'?'on':''}" data-act="jno">✗ FALLÓ</button></div>
+  <div class="rnav"><button class="btn" data-act="rp" aria-label="Anterior">‹</button><button class="btn pri" data-act="rn" aria-label="Siguiente">›</button></div>`;
+  }
   const fig=o=>{const u=S.urls[o.ph];return`<figure><div class="ph">${u?`<img src="${esc(u)}" alt="" style="${imgStyle(o)}">`:'<div class="noimg">?</div>'}</div><figcaption>${esc(o.n||'—')}</figcaption></figure>`};
   let ver='';
   if(has){if(it.ans===true||it.ans===false){const good=(a==='si')===it.ans;ver=`<div class="jjv ${good?'ok':'ko'}"><b>${good?'✅ ¡Acertó!':'❌ Falló'}</b><span>${it.ans?'Sí jugaron juntos':'No jugaron juntos'}${it.why?' · '+esc(it.why):''}</span></div>`}else ver='<div class="jjv nn"><b>Sin respuesta</b><span>Cárgala en Preparar</span></div>'}
@@ -1847,11 +1901,12 @@ function parseLinks(txt){
 const toks=s=>norm(s).split(/[^a-z0-9]+/).filter(Boolean);
 const tokIn=(a,b)=>{const B=new Set(toks(b)),A=toks(a);return A.length>0&&A.every(x=>B.has(x))};
 function linkTargets(name){
-  const n=norm(name),P=[];
-  S.cats.forEach(c=>c.cards.forEach((cd,ci)=>cd.opts.forEach(o=>{if(o.n&&norm(o.n)===n)P.push({c,ci,o})})));
-  if(!P.length&&toks(name).length>=2){const M=[];S.cats.forEach(c=>c.cards.forEach((cd,ci)=>cd.opts.forEach(o=>{if(o.n&&toks(o.n).length>=2&&(tokIn(o.n,name)||tokIn(name,o.n)))M.push({c,ci,o})})));if(new Set(M.map(t=>norm(t.o.n))).size===1)P.push(...M)}
+  const n=norm(name),P=[],cur=S.view==='prep'?cat(S.cid):null,pool=cur&&isEM(cur)?[cur]:S.cats.filter(x=>!isEM(x));
+  pool.forEach(c=>c.cards.forEach((cd,ci)=>cd.opts.forEach(o=>{if(o.n&&norm(o.n)===n)P.push({c,ci,o})})));
+  if(!P.length&&toks(name).length>=2){const M=[];pool.forEach(c=>c.cards.forEach((cd,ci)=>cd.opts.forEach(o=>{if(o.n&&toks(o.n).length>=2&&(tokIn(o.n,name)||tokIn(name,o.n)))M.push({c,ci,o})})));if(new Set(M.map(t=>norm(t.o.n))).size===1)P.push(...M)}
   const used=new Map();crestNames(S.cats).forEach(x=>used.set(ckey(x),x));S.crests.forEach(x=>{if(!used.has(x.id))used.set(x.id,x.n)});
   const k=ckey(name),C=[];
+  if(cur&&isEM(cur))return{P,C};
   if(used.has(k))C.push({crest:k,name:used.get(k)});
   else if(!P.length){const ks=[...used.keys()].filter(u=>u.length>=3&&(('-'+k+'-').includes('-'+u+'-')||('-'+u+'-').includes('-'+k+'-')));if(ks.length===1)C.push({crest:ks[0],name:used.get(ks[0])})}
   return{P,C};
@@ -1961,6 +2016,9 @@ document.addEventListener('click',async e=>{
     case'jjnet':{const R=S.rec;if(!R)break;R.part=R.part||{name:'',user:'',net:'tt'};const nm=$('#jjname'),us=$('#jjuser');if(nm)R.part.name=nm.value.trim();if(us)R.part.user=us.value.trim().replace(/^@+/,'');R.part.net=t.dataset.n;jjSavePlay();drawRec();break}
     case'jjcopy':{const u=t.dataset.u;try{navigator.clipboard.writeText(u).then(()=>toast('Copiado: '+u),()=>toast(u))}catch(e){toast(u)}break}
     case'jjans':{if(!c)break;const cd=c.cards[k],v=t.dataset.v==='1';cd.ans=cd.ans===v?null:v;save(c);render();break}
+    case'newem':{const id='m'+uid();const n=mkEM(id,Array.from({length:10},()=>['','','']));n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
+    case'emadd':{if(!isEM(c))break;const nc=mkEM('x',[['','','']]).cards[0];c.cards.push(nc);c.order.push(c.cards.length-1);if(c.orders)c.orders[c.game||0]=c.order.slice();save(c);render();break}
+    case'emdel':{if(!isEM(c))break;const p=+t.dataset.p;if(c.order.length<=1||!confirmTap('emdel'+c.id+p,'Toca «Quitar» otra vez para sacarla de este juego'))break;c.order.splice(p,1);if(c.orders)c.orders[c.game||0]=c.order.slice();save(c);render();break}
     case'newjj':{const id='j'+uid();const n=mkJJ(id,Array.from({length:10},()=>['','',null,'']));n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
     case'rn':recGo(1);break;case'rp':recGo(-1);break;case'rx':recExit();break;
     case'rv':{const R=S.rec;if(!R)break;R.rev=!R.rev;const rc=cat(R.cid);R.anim=R.rev&&!!rc&&rc.mode==='detalle';drawRec();break}
