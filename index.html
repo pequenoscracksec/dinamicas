@@ -250,6 +250,16 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .jjv span{display:block;margin-top:3px;font:700 17px/1.25 Barlow,sans-serif}
 .jjb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .jjb .btn{min-height:68px;font:800 40px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.tlopen{width:100%;min-height:58px;margin:14px 0 4px;display:flex;flex-direction:column;gap:2px;font-size:20px;background:linear-gradient(90deg,rgba(0,184,242,.22),rgba(0,184,242,.06))}.tlopen small{font:600 13px/1.1 Barlow,sans-serif;opacity:.8}
+.tlpl{display:flex;align-items:center;justify-content:space-between;gap:8px}.tlpl>span{display:flex;flex-direction:column;min-width:0}.tlpl b{font-size:18px}.tlpl small{opacity:.8}
+.tlmenu{display:grid;gap:10px;margin-top:14px}.tlmenu .btn{min-height:64px;font-size:22px}
+.tlbig{font:800 clamp(96px,32vw,160px)/1 "Barlow Condensed",Impact,sans-serif;text-align:center;margin:10px 0;font-variant-numeric:tabular-nums}.tlbig.red{color:#ff4d5a}
+.tlmoney{text-align:center;font:800 34px/1 "Barlow Condensed",sans-serif;color:#a7f3c4;margin-bottom:8px}
+.tlplus{width:100%;min-height:110px;font-size:54px;margin:8px 0}.tlgo{width:100%;min-height:80px;font-size:34px;margin:8px 0}.tlko{width:100%;min-height:96px;font-size:40px;margin:8px 0;background:#c8202c;border-color:#ff4d5a;color:#fff}
+.tlsecs{justify-content:center}.tlres{text-align:center;font:800 34px/1.1 "Barlow Condensed",sans-serif;margin:10px 0;color:#f6d58a}
+.tlq{text-align:center;font:800 clamp(30px,10vw,46px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:12px}
+.tldots{display:flex;justify-content:center;gap:8px;margin:6px 0}.tldots i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 20px/1 Barlow,sans-serif;font-style:normal;border:2px solid var(--ln)}.tldots i.on{background:#22c55e;border-color:#22c55e;color:#062}
+.tlans{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tlans span{padding:4px 10px;border-radius:999px;background:rgba(246,242,234,.1);font:700 16px/1.3 Barlow,sans-serif}
 .jjb.em .btn{font-size:clamp(26px,7.6vw,34px);letter-spacing:.01em;white-space:nowrap;padding:0 6px}
 .emclue{position:relative;flex:1;min-height:0;margin-top:10px;border-radius:22px;border:4px solid var(--ce);background:#fff;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 3px var(--dp),0 0 26px rgba(0,184,242,.3)}
 .emclue img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;box-sizing:border-box}
@@ -917,6 +927,7 @@ function render(){
   else if(S.view==='item'&&S.ev&&evOf(S.ev))a.innerHTML=vItem(evOf(S.ev),S.it);
   else if(S.view==='takes'&&S.ev&&evOf(S.ev))a.innerHTML=vTakes(evOf(S.ev));
   else if(S.view==='sum'&&S.ev&&evOf(S.ev))a.innerHTML=vSum(evOf(S.ev));
+  else if(S.view==='tools'){a.innerHTML=vTools();document.body.classList.add('sub');updBar();bindTools();return}
   else if(S.view==='team'){document.body.classList.add('sub');vTeamLoad();showMe();return}
   else{S.view='home';a.innerHTML=vHome()}
   document.body.classList.toggle('sub',S.view!=='home');updBar();
@@ -938,6 +949,56 @@ function vHome(){
   const e=S.ev&&evOf(S.ev);return(e?vEvent(e):vBanco())+iosTip();
 }
 function iosTip(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent),sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;return ios&&!sa&&!S.lock?'<p class="hint" style="margin-top:22px">En iPhone, para tenerla como app: Compartir → Agregar a inicio.</p>':''}
+const isTool=c=>!!c&&c.mode==='tools';
+const TLNAME={nsn:'🚫 Ni sí ni no',casc:'⚽ 10 centavos por cascarita',letra:'🔤 Dime una letra'};
+function toolsDoc(){let c=cat('herramientas');if(!c){c={id:'herramientas',mode:'tools',name:'Herramientas de cancha',emoji:'⏱️',cards:[],order:[],tray:[],letras:[],plays:[],pos:S.cats.length};S.cats.push(c);save(c)}c.letras=c.letras||[];c.plays=c.plays||[];return c}
+function tlState(tool){return{tool,lid:null,secs:tool==='nsn'?60:30,left:tool==='nsn'?60:30,run:false,t0:0,n:0,done:false,res:'',show:false,edit:null,part:{name:'',user:'',net:'tt'},saved:false}}
+const tlFmt=x=>{x=Math.ceil(Math.max(0,x));return x>=60?Math.floor(x/60)+':'+String(x%60).padStart(2,'0'):String(x)};
+function tlCap(T){const P=T.part;return`<div class="jjcap"><div class="jjcap-t">🎬 Para etiquetarle en el video</div>
+  <input class="in" id="tlname" placeholder="Nombre del crack" value="${esc(P.name)}" autocomplete="off" autocapitalize="words">
+  <div class="jjnet">${[['tt','TikTok'],['ig','Instagram']].map(([k,l])=>`<button class="btn sm ${P.net===k?'on':''}" data-act="tlnet" data-n="${k}">${l}</button>`).join('')}<input class="in" id="tluser" placeholder="@usuario" value="${esc(P.user?'@'+P.user:'')}" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+  <small>Si es menor de edad, pide el usuario de su papá, su mamá o su escuela.</small>
+  <button class="btn pri" style="width:100%;margin-top:10px" data-act="tlsave">${T.saved?'✓ Guardado':'💾 Guardar'}</button></div>`}
+function tlPlays(tool){const c=toolsDoc(),L=c.plays.filter(x=>!tool||x.tool===tool).slice(0,30);if(!L.length)return'';
+  return`<div class="blk"><h3>Quién jugó</h3>${L.map(x=>`<div class="jjpl tlpl"><span><b>${esc(x.name||'Sin nombre')}</b><small>${esc(x.res)}</small></span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`}
+function vTools(){
+  const T=S.tl||(S.tl=tlState(null)),c=toolsDoc();
+  const top=(t,back)=>`<div class="top"><button class="btn sm" data-act="${back}">‹ Volver</button><h2>${t}</h2><span></span></div>`;
+  if(!T.tool)return top('⏱️ Herramientas de cancha','home')+`<div class="tlmenu">${Object.entries(TLNAME).map(([k,l])=>`<button class="btn" data-act="tlgo" data-t="${k}">${l}</button>`).join('')}</div>${tlPlays(null)}`;
+  const secs=a=>T.run||T.done?'':`<div class="games tlsecs">${a.map(x=>`<button class="btn sm ${T.secs===x?'on':''}" data-act="tlsec" data-s="${x}">${x} s</button>`).join('')}</div>`;
+  const clock=`<div id="tlt" class="tlbig ${T.run&&T.left<=5?'red':''}">${tlFmt(T.left)}</div>`;
+  const end=T.done?`<div class="tlres">${esc(T.res)}</div>${tlCap(T)}<button class="btn" style="width:100%;margin-top:8px" data-act="tlreset">↺ Otro crack</button>`:'';
+  if(T.tool==='nsn')return top(TLNAME.nsn,'tlback')+`<p class="hint">Hazle preguntas rápidas. Si dice «sí» o «no», toca ❌. Si llega a 0, aguantó.</p>${secs([30,45,60])}${clock}
+    ${T.done?'':(T.run?`<button class="btn tlko" data-act="tlstop">❌ ¡LO DIJO!</button>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}${end}${tlPlays('nsn')}`;
+  if(T.tool==='casc'){const best=c.plays.filter(x=>x.tool==='casc').reduce((m,x)=>Math.max(m,x.n||0),0);
+    return top(TLNAME.casc,'tlback')+`<div class="tlbig">${T.n}</div><div class="tlmoney">$${(T.n*0.1).toFixed(2).replace('.',',')}</div>${best?`<p class="hint">Récord: ${best} cascaritas</p>`:''}
+    ${T.done?'':`<button class="btn pri tlplus" data-act="tlplus">+1</button><div class="brow"><button class="btn" data-act="tlminus">−1</button><button class="btn" data-act="tlstop">🏁 Terminar</button></div>`}${end}${tlPlays('casc')}`}
+  // Dime una letra
+  if(!T.lid)return top(TLNAME.letra,'tlback')+`<p class="hint">Elige la categoría. Tiene que decir 5 antes de que se acabe el tiempo.</p>
+    ${c.letras.map((l,i)=>`<div class="row"><div class="rh" style="grid-template-columns:minmax(0,1fr) auto"><div class="rmain"><b>${esc(l.t||'Sin título')}</b><small>${(l.a||[]).length} respuestas posibles</small></div><div class="mv"><button class="btn sm" data-act="tledit" data-i="${i}">Editar</button><button class="btn sm pri" data-act="tlpick" data-i="${i}">Jugar ▶</button></div></div>
+      ${T.edit===i?`<div style="margin-top:8px"><input class="in" data-lf="t" data-i="${i}" value="${esc(l.t||'')}" placeholder="5 equipos con A"><textarea class="in" data-lf="a" data-i="${i}" rows="6" style="margin-top:6px" placeholder="Una respuesta por línea">${esc((l.a||[]).join('\n'))}</textarea><div class="brow" style="margin-top:6px"><button class="btn sm dan" data-act="tldel" data-i="${i}">Borrar</button><button class="btn sm" data-act="tledit" data-i="${i}">Listo</button></div></div>`:''}</div>`).join('')}
+    <button class="btn newcat" data-act="tlnew">+ Nueva categoría</button>${tlPlays('letra')}`;
+  const l=c.letras.find(x=>x.id===T.lid)||{t:'',a:[]};
+  return top(TLNAME.letra,'tlback')+`<div class="tlq">${esc(l.t)}</div>${secs([30,40,45])}${clock}
+    <div class="tldots">${[0,1,2,3,4].map(i=>`<i class="${i<T.n?'on':''}">${i+1}</i>`).join('')}</div>
+    ${T.done?'':(T.run?`<button class="btn pri tlplus" data-act="tlplus">✓ +1</button><div class="brow"><button class="btn" data-act="tlminus">−1</button><button class="btn" data-act="tlshow">${T.show?'🙈 Ocultar':'👀 Ver respuestas'}</button></div>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}
+    ${T.show||T.done?`<div class="tlans">${(l.a||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}${end}`;
+}
+function tlEnd(full){const T=S.tl;if(!T)return;T.run=false;T.done=true;
+  if(T.tool==='nsn')T.res=full?`🏆 Aguantó los ${T.secs} s`:`Lo dijo a los ${Math.max(1,Math.round(T.secs-T.left))} s`;
+  else if(T.tool==='casc')T.res=`${T.n} cascaritas · $${(T.n*0.1).toFixed(2).replace('.',',')}`;
+  else T.res=`${T.n}/5${T.n>=5?' 🏆':''}`;
+  try{navigator.vibrate&&navigator.vibrate(full?[120,80,120]:250)}catch(e){}render()}
+function tlTick(){const T=S.tl;if(!T||!T.run||S.view!=='tools')return;T.left=Math.max(0,T.secs-(Date.now()-T.t0)/1000);const el=$('#tlt');if(el){el.textContent=tlFmt(T.left);el.classList.toggle('red',T.left<=5)}if(T.left<=0)tlEnd(T.tool==='nsn')}
+if(!window.__tlI)window.__tlI=setInterval(tlTick,100);
+function tlSave(){const T=S.tl;if(!T||!T.done)return;const c=toolsDoc();const nm=$('#tlname'),us=$('#tluser');if(nm)T.part.name=nm.value.trim();if(us)T.part.user=us.value.trim().replace(/^@+/,'');
+  let p=T.pid&&c.plays.find(x=>x.id===T.pid);if(!p){p={id:uid(),at:Date.now()};T.pid=p.id;c.plays.unshift(p)}
+  const l=T.tool==='letra'&&c.letras.find(x=>x.id===T.lid);
+  Object.assign(p,{tool:T.tool,label:l?l.t:TLNAME[T.tool],res:T.res+(l?' · '+l.t:''),n:T.n,name:T.part.name,user:T.part.user,net:T.part.net,by:(S.me&&S.me.name)||''});
+  c.plays=c.plays.slice(0,150);save(c);T.saved=true}
+function bindTools(){const T=S.tl;if(!T)return;const nm=$('#tlname'),us=$('#tluser');
+  if(nm)nm.addEventListener('input',()=>{T.part.name=nm.value});if(us)us.addEventListener('input',()=>{T.part.user=us.value.replace(/^@+/,'')});
+  document.querySelectorAll('[data-lf]').forEach(el=>el.addEventListener('change',()=>{const c=toolsDoc(),l=c.letras[+el.dataset.i];if(!l)return;if(el.dataset.lf==='t')l.t=el.value.trim();else l.a=el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);save(c)}))}
 function catCard(c){
   const g=c.game||0,jj=isJJ(c),cid=esc(c.id),dg=jj?` data-g="${g}"`:'';
   const st=statusChips(c,g).replace('Listo para grabar','✓ Listo').replace('Listo para jugar','✓ Listo');
@@ -952,7 +1013,7 @@ function encCard(p){
   <div class="cbtn"><button class="btn" data-act="tablero" data-p="${esc(p.id)}">Tablero</button><button class="btn" data-act="encplacas" data-p="${esc(p.id)}">Placas</button><button class="btn pri" data-act="contar" data-p="${esc(p.id)}">Contar ▶</button></div></article>`;
 }
 function vBanco(){
-  return`<div class="cats">${S.cats.map(catCard).join('')}<div class="newrow"><button class="btn newcat" data-act="newcat">+ Reto 100%</button><button class="btn newcat" data-act="newjj">+ ¿Jugaron juntos?</button><button class="btn newcat" data-act="newem">+ Con emojis</button></div></div>
+  return`<button class="btn tlopen" data-act="tools">⏱️ Herramientas de cancha<small>Ni sí ni no · Cascaritas · Dime una letra</small></button><div class="cats">${S.cats.filter(c=>!isTool(c)).map(catCard).join('')}<div class="newrow"><button class="btn newcat" data-act="newcat">+ Reto 100%</button><button class="btn newcat" data-act="newjj">+ ¿Jugaron juntos?</button><button class="btn newcat" data-act="newem">+ Con emojis</button></div></div>
   <h3 class="sect">Encuestas · Le preguntamos a 100 cracks</h3>
   <div class="cats">${S.encs.map(encCard).join('')}<button class="btn newcat" data-act="newenc">+ Nueva encuesta</button></div>
   <section class="sec"><h3>Respaldo</h3><p>Todo se comparte solo con el equipo. El respaldo es un archivo con todo, fotos incluidas, por si acaso.</p>
@@ -1412,7 +1473,7 @@ function openPick(){
   const has=k=>(e.items||[]).some(it=>ik(it)===k);
   const old=$('#ov .sh'),st=old?old.scrollTop:0;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Juegos · ${esc(e.name)}</h3><p class="hint" style="text-align:left">Toca un juego para meterlo o sacarlo del evento. «+ Juego» arma otra versión de esa dinámica con otros jugadores.</p>
-  ${S.cats.map(c=>`<div class="pk"><b>${esc(c.emoji)} ${esc(c.name)}</b><div class="games">${Array.from({length:nGames(c)},(_,g)=>{const k='r:'+c.id+':'+g;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}Juego ${g+1}</button>`}).join('')}<button class="btn sm" data-act="pknew" data-c="${esc(c.id)}">+ Juego</button></div></div>`).join('')}
+  ${S.cats.filter(c=>!isTool(c)).map(c=>`<div class="pk"><b>${esc(c.emoji)} ${esc(c.name)}</b><div class="games">${Array.from({length:nGames(c)},(_,g)=>{const k='r:'+c.id+':'+g;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}Juego ${g+1}</button>`}).join('')}<button class="btn sm" data-act="pknew" data-c="${esc(c.id)}">+ Juego</button></div></div>`).join('')}
   ${S.encs.length?`<div class="pk"><b>🗳️ Encuestas</b><div class="games">${S.encs.map(p=>{const k='e:'+p.id;return`<button class="btn sm ${has(k)?'on':''}" data-act="pk" data-k="${esc(k)}">${has(k)?'✓ ':''}${esc(short(p.q,38))}</button>`}).join('')}</div></div>`:''}
   <button class="btn pri" style="width:100%;margin-top:12px" data-act="closesheet">Listo</button></div></div>`;
   const ns=$('#ov .sh');if(ns)ns.scrollTop=st;
@@ -2020,6 +2081,22 @@ document.addEventListener('click',async e=>{
     case'start':if(c){gotoGame(c,t.dataset.g);startRec(c)}break;
     case'jsi':case'jno':{const R=S.rec;if(!R||R.i<0||R.i>=R.list.length)break;R.res[R.i]=a==='jsi'?'si':'no';drawRec();break}
     case'jjnet':{const R=S.rec;if(!R)break;R.part=R.part||{name:'',user:'',net:'tt'};const nm=$('#jjname'),us=$('#jjuser');if(nm)R.part.name=nm.value.trim();if(us)R.part.user=us.value.trim().replace(/^@+/,'');R.part.net=t.dataset.n;jjSavePlay();drawRec();break}
+    case'tools':S.view='tools';S.tl=tlState(null);render();scrollTo(0,0);break;
+    case'tlgo':S.tl=tlState(t.dataset.t);render();scrollTo(0,0);break;
+    case'tlback':{const T=S.tl;if(T&&T.tool==='letra'&&T.lid){S.tl=tlState('letra')}else S.tl=tlState(null);render();scrollTo(0,0);break}
+    case'tlsec':{const T=S.tl;if(T&&!T.run&&!T.done){T.secs=+t.dataset.s;T.left=T.secs;const c=toolsDoc(),l=T.lid&&c.letras.find(x=>x.id===T.lid);if(l){l.secs=T.secs;save(c)}render()}break}
+    case'tlstart':{const T=S.tl;if(!T)break;T.run=true;T.t0=Date.now();T.left=T.secs;render();break}
+    case'tlstop':{const T=S.tl;if(T&&(T.run||T.tool==='casc'))tlEnd(false);break}
+    case'tlplus':{const T=S.tl;if(!T||T.done)break;T.n++;if(T.tool==='letra'&&T.n>=5){T.left=Math.max(0,T.secs-(Date.now()-T.t0)/1000);tlEnd(true);break}render();break}
+    case'tlminus':{const T=S.tl;if(T&&T.n>0){T.n--;render()}break}
+    case'tlshow':{const T=S.tl;if(T){T.show=!T.show;render()}break}
+    case'tlreset':{const T=S.tl;if(!T)break;const n=tlState(T.tool);n.lid=T.lid;n.secs=T.secs;n.left=T.secs;n.part={name:'',user:'',net:T.part.net};S.tl=n;render();break}
+    case'tlnet':{const T=S.tl;if(!T)break;const nm=$('#tlname'),us=$('#tluser');if(nm)T.part.name=nm.value.trim();if(us)T.part.user=us.value.trim().replace(/^@+/,'');T.part.net=t.dataset.n;render();break}
+    case'tlsave':tlSave();render();toast('Guardado 🩵');break;
+    case'tlpick':{const c=toolsDoc(),l=c.letras[+t.dataset.i];if(!l)break;const n=tlState('letra');n.lid=l.id;n.secs=l.secs||30;n.left=n.secs;S.tl=n;render();scrollTo(0,0);break}
+    case'tledit':{const T=S.tl,i=+t.dataset.i;if(T){T.edit=T.edit===i?null:i;render()}break}
+    case'tlnew':{const c=toolsDoc();c.letras.push({id:uid(),t:'5 … con A',a:[],secs:30});save(c);S.tl.edit=c.letras.length-1;render();break}
+    case'tldel':{const c=toolsDoc(),i=+t.dataset.i;if(!confirmTap('tldel'+i,'Toca «Borrar» otra vez'))break;c.letras.splice(i,1);save(c);S.tl.edit=null;render();break}
     case'jjcopy':{const u=t.dataset.u;try{navigator.clipboard.writeText(u).then(()=>toast('Copiado: '+u),()=>toast(u))}catch(e){toast(u)}break}
     case'jjans':{if(!c)break;const cd=c.cards[k],v=t.dataset.v==='1';cd.ans=cd.ans===v?null:v;save(c);render();break}
     case'newem':{const id='m'+uid();const n=mkEM(id,Array.from({length:10},()=>['','','']));n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
