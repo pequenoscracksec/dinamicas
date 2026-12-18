@@ -252,6 +252,13 @@ input[type=range]{width:100%;accent-color:#00B8F2;height:36px}
 .jjb .btn{min-height:68px;font:800 40px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
 .tlopen{width:100%;min-height:58px;margin:14px 0 4px;display:flex;flex-direction:column;gap:2px;font-size:20px;background:linear-gradient(90deg,rgba(0,184,242,.22),rgba(0,184,242,.06))}.tlopen small{font:600 13px/1.1 Barlow,sans-serif;opacity:.8}
 .tlpl{display:flex;align-items:center;justify-content:space-between;gap:8px}.tlpl>span{display:flex;flex-direction:column;min-width:0}.tlpl b{font-size:18px}.tlpl small{opacity:.8}
+.jjnet2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.jjnet2 label span{display:block;font:700 13px/1.2 Barlow,sans-serif;opacity:.8;margin-bottom:3px}
+.ubtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.tlnum{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;margin:12px 0}.tlnum .btn{min-height:64px;font-size:34px}.tlnum input{height:96px;text-align:center;font:800 64px/1 "Barlow Condensed",sans-serif}
+.tlvm{display:flex;gap:10px;align-items:center;padding:12px;border:2px solid var(--ln);border-radius:14px;font:700 17px/1.2 Barlow,sans-serif}.tlvm input{width:26px;height:26px}
+.tleye{width:100%;margin-top:8px}.tleye.on{border-color:var(--ce)}
+.tlcats{display:grid;gap:10px;margin-top:10px}.tlcats .btn{min-height:62px;font-size:22px;display:flex;flex-direction:column;gap:2px}.tlcats small{font:600 13px/1 Barlow,sans-serif;opacity:.75}
+.tlabc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.tlabc .btn{min-height:54px;font-size:26px;padding:0;display:flex;flex-direction:column;line-height:1}.tlabc small{font:600 11px/1 Barlow,sans-serif;opacity:.6}.tlabc .few{opacity:.45}
 .tlmenu{display:grid;gap:10px;margin-top:14px}.tlmenu .btn{min-height:64px;font-size:22px}
 .tlbig{font:800 clamp(96px,32vw,160px)/1 "Barlow Condensed",Impact,sans-serif;text-align:center;margin:10px 0;font-variant-numeric:tabular-nums}.tlbig.red{color:#ff4d5a}
 .tlmoney{text-align:center;font:800 34px/1 "Barlow Condensed",sans-serif;color:#a7f3c4;margin-bottom:8px}
@@ -556,16 +563,17 @@ function mkEM(id,rows,o){
   return{id,emoji:o.emoji||'😎',name:o.name||'Adivina con emojis',hook:o.hook||'¿QUÉ EQUIPO ES?',phrase:o.phrase||'Te muestro unos emojis y tienes que adivinar qué equipo es. Del más fácil al más difícil.',mode:'emoji',showName:false,cards,order,orders:[order.slice()],games:1,game:0,plays:[],tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
 }
 function jjFill(c,o){if(!isJJ(c)||!o||!o.ph||!o.n)return 0;const n=norm(o.n);let k=0;c.cards.forEach(cd=>cd.opts.forEach(x=>{if(x!==o&&!x.ph&&x.n&&norm(x.n)===n){x.ph=o.ph;x.cx=o.cx;x.cy=o.cy;x.z=o.z;k++}}));return k}
-function jjNote(R){const P=R.part||{},u=String(P.user||'').replace(/^@+/,'');return[P.name,u?(P.net==='ig'?'IG @':'TikTok @')+u:'',jjScore(R).ok+'/'+R.list.length].filter(Boolean).join(' · ')}
+function jjNote(R){const P=R.part||{};return[P.name,P.tt?'TikTok @'+P.tt:'',P.ig?'IG @'+P.ig:'',jjScore(R).ok+'/'+R.list.length].filter(Boolean).join(' · ')}
 function jjSavePlay(){
   const R=S.rec,c=R&&cat(R.cid);if(!c||!isJJ(c))return;const sc=jjScore(R);if(!sc.n)return;const P=R.part||{};
   c.plays=c.plays||[];let p=c.plays.find(x=>x.id===R.tid);if(!p){p={id:R.tid,at:Date.now(),g:c.game||0};c.plays.unshift(p)}
-  Object.assign(p,{name:String(P.name||'').trim(),user:String(P.user||'').trim().replace(/^@+/,''),net:P.net||'tt',ok:sc.ok,n:R.list.length,by:(S.me&&S.me.name)||''});
+  Object.assign(p,{name:String(P.name||'').trim(),tt:cleanU(P.tt),ig:cleanU(P.ig),user:cleanU(P.tt)||cleanU(P.ig),net:P.tt?'tt':'ig',ok:sc.ok,n:R.list.length,by:(S.me&&S.me.name)||''});
   c.plays=c.plays.slice(0,80);save(c);
   if(S.ev&&evOf(S.ev)&&(p.name||p.user))rateTake(null,jjNote(R));
 }
 function jjWire(R,go){
-  const nm=$('#jjname'),us=$('#jjuser');
+  const nm=$('#jjname');
+  ['tt','ig'].forEach(k=>{const el=$('#jj'+k);if(el){el.addEventListener('input',()=>{R.part[k]=cleanU(el.value)});el.addEventListener('change',()=>{R.part[k]=cleanU(el.value);jjSavePlay()})}});
   if(nm){nm.addEventListener('input',()=>{R.part.name=nm.value;const w=$('#jjwho');if(w)w.textContent=nm.value.trim()});nm.addEventListener('change',()=>{R.part.name=nm.value.trim();jjSavePlay()})}
   if(us){us.addEventListener('input',()=>{R.part.user=us.value.replace(/^@+/,'')});us.addEventListener('change',()=>{R.part.user=us.value.trim().replace(/^@+/,'');jjSavePlay()})}
   if(!go)return;const el=$('#jjnum');if(!el)return;let k=0;
@@ -951,54 +959,71 @@ function vHome(){
 function iosTip(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent),sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;return ios&&!sa&&!S.lock?'<p class="hint" style="margin-top:22px">En iPhone, para tenerla como app: Compartir → Agregar a inicio.</p>':''}
 const isTool=c=>!!c&&c.mode==='tools';
 const TLNAME={nsn:'🚫 Ni sí ni no',casc:'⚽ 10 centavos por cascarita',letra:'🔤 Dime una letra'};
-function toolsDoc(){let c=cat('herramientas');if(!c){c={id:'herramientas',mode:'tools',name:'Herramientas de cancha',emoji:'⏱️',cards:[],order:[],tray:[],letras:[],plays:[],pos:S.cats.length};S.cats.push(c);save(c)}c.letras=c.letras||[];c.plays=c.plays||[];return c}
-function tlState(tool){return{tool,lid:null,secs:tool==='nsn'?60:30,left:tool==='nsn'?60:30,run:false,t0:0,n:0,done:false,res:'',show:false,edit:null,part:{name:'',user:'',net:'tt'},saved:false}}
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const NSN_Q=['¿Te gusta el fútbol?','¿Eres hincha de Liga?','¿Messi es mejor que Cristiano?','¿Ganó tu equipo hoy?','¿Tienes hermanos?','¿Te gusta el helado?','¿Estás nervioso?','¿Eres el capitán de tu equipo?','¿Vino tu mamá a verte?','¿Ya almorzaste?','¿Juegas de arquero?','¿Te sabes el himno?','¿Quieres ser profesional?','¿Estás seguro?','¿Lo que dijiste antes era verdad?','¿Sabes cuánto tiempo falta?','¿Te estás cansando?','¿Me escuchas bien?','¿Quieres seguir?','¿Ya perdiste?'];
+const cleanU=v=>String(v||'').trim().replace(/^@+/,'');
+function userBtns(x){const tt=x.tt||(x.net!=='ig'?x.user:''),ig=x.ig||(x.net==='ig'?x.user:''),b=[];
+  if(tt)b.push(`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+tt)}">TikTok @${esc(tt)} 📋</button>`);
+  if(ig)b.push(`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+ig)}">IG @${esc(ig)} 📋</button>`);
+  return b.length?`<span class="ubtns">${b.join('')}</span>`:'<small>sin usuario</small>'}
+function capFields(pre,P){return`<input class="in" id="${pre}name" placeholder="Nombre del crack" value="${esc(P.name||'')}" autocomplete="off" autocapitalize="words">
+  <div class="jjnet2"><label><span>TikTok</span><input class="in" id="${pre}tt" placeholder="@usuario" value="${esc(P.tt?'@'+P.tt:'')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label><span>Instagram</span><input class="in" id="${pre}ig" placeholder="@usuario" value="${esc(P.ig?'@'+P.ig:'')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label></div>`}
+function capRead(pre,P){const nm=$('#'+pre+'name'),tt=$('#'+pre+'tt'),ig=$('#'+pre+'ig');if(nm)P.name=nm.value.trim();if(tt)P.tt=cleanU(tt.value);if(ig)P.ig=cleanU(ig.value);return P}
+function toolsDoc(){let c=cat('herramientas');if(!c){c={id:'herramientas',mode:'tools',name:'Herramientas de cancha',emoji:'⏱️',cards:[],order:[],tray:[],plays:[],pos:S.cats.length};S.cats.push(c);save(c)}c.lcats=c.lcats||[];c.plays=c.plays||[];return c}
+function tlState(tool){return{tool,lc:null,L:null,secs:tool==='nsn'?60:30,left:tool==='nsn'?60:30,run:false,t0:0,n:0,vm:false,done:false,res:'',show:false,edit:false,part:{name:'',tt:'',ig:''},saved:false}}
 const tlFmt=x=>{x=Math.ceil(Math.max(0,x));return x>=60?Math.floor(x/60)+':'+String(x%60).padStart(2,'0'):String(x)};
-function tlCap(T){const P=T.part;return`<div class="jjcap"><div class="jjcap-t">🎬 Para etiquetarle en el video</div>
-  <input class="in" id="tlname" placeholder="Nombre del crack" value="${esc(P.name)}" autocomplete="off" autocapitalize="words">
-  <div class="jjnet">${[['tt','TikTok'],['ig','Instagram']].map(([k,l])=>`<button class="btn sm ${P.net===k?'on':''}" data-act="tlnet" data-n="${k}">${l}</button>`).join('')}<input class="in" id="tluser" placeholder="@usuario" value="${esc(P.user?'@'+P.user:'')}" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+const cascMoney=T=>((T.n||0)*0.1+(T.vm?2:0)).toFixed(2).replace('.',',');
+function tlCap(T){return`<div class="jjcap"><div class="jjcap-t">🎬 Para etiquetarle en el video</div>${capFields('tl',T.part)}
   <small>Si es menor de edad, pide el usuario de su papá, su mamá o su escuela.</small>
   <button class="btn pri" style="width:100%;margin-top:10px" data-act="tlsave">${T.saved?'✓ Guardado':'💾 Guardar'}</button></div>`}
 function tlPlays(tool){const c=toolsDoc(),L=c.plays.filter(x=>!tool||x.tool===tool).slice(0,30);if(!L.length)return'';
-  return`<div class="blk"><h3>Quién jugó</h3>${L.map(x=>`<div class="jjpl tlpl"><span><b>${esc(x.name||'Sin nombre')}</b><small>${esc(x.res)}</small></span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`}
+  return`<div class="blk"><h3>Quién jugó</h3>${L.map(x=>`<div class="jjpl tlpl"><span><b>${esc(x.name||'Sin nombre')}</b><small>${esc(x.res)}</small></span>${userBtns(x)}</div>`).join('')}</div>`}
+function lcOf(id){return toolsDoc().lcats.find(x=>x.id===id)}
 function vTools(){
-  const T=S.tl||(S.tl=tlState(null)),c=toolsDoc();
-  const top=(t,back)=>`<div class="top"><button class="btn sm" data-act="${back}">‹ Volver</button><h2>${t}</h2><span></span></div>`;
-  if(!T.tool)return top('⏱️ Herramientas de cancha','home')+`<div class="tlmenu">${Object.entries(TLNAME).map(([k,l])=>`<button class="btn" data-act="tlgo" data-t="${k}">${l}</button>`).join('')}</div>${tlPlays(null)}`;
+  const T=S.tl||(S.tl=tlState('nsn')),c=toolsDoc();
+  const top=t=>`<div class="top"><button class="btn sm" data-act="tlback">‹ Volver</button><h2>${t}</h2><span></span></div>`;
   const secs=a=>T.run||T.done?'':`<div class="games tlsecs">${a.map(x=>`<button class="btn sm ${T.secs===x?'on':''}" data-act="tlsec" data-s="${x}">${x} s</button>`).join('')}</div>`;
   const clock=`<div id="tlt" class="tlbig ${T.run&&T.left<=5?'red':''}">${tlFmt(T.left)}</div>`;
   const end=T.done?`<div class="tlres">${esc(T.res)}</div>${tlCap(T)}<button class="btn" style="width:100%;margin-top:8px" data-act="tlreset">↺ Otro crack</button>`:'';
-  if(T.tool==='nsn')return top(TLNAME.nsn,'tlback')+`<p class="hint">Hazle preguntas rápidas. Si dice «sí» o «no», toca ❌. Si llega a 0, aguantó.</p>${secs([30,45,60])}${clock}
-    ${T.done?'':(T.run?`<button class="btn tlko" data-act="tlstop">❌ ¡LO DIJO!</button>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}${end}${tlPlays('nsn')}`;
+  const eye=(txt,list)=>`<button class="btn tleye ${T.show?'on':''}" data-act="tlshow">👁️ ${txt}</button>${T.show?`<div class="tlans">${list.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}`;
+  if(T.tool==='nsn'){const Q=(c.nsnq&&c.nsnq.length?c.nsnq:NSN_Q);
+    return top(TLNAME.nsn)+`<p class="hint">Hazle preguntas rápidas. Si dice «sí» o «no», toca ❌. Si llega a 0, aguantó.</p>${secs([30,45,60])}${clock}
+    ${T.done?'':(T.run?`<button class="btn tlko" data-act="tlstop">❌ ¡LO DIJO!</button>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}${T.done?'':eye('Preguntas de apoyo',Q)}${end}${tlPlays('nsn')}`}
   if(T.tool==='casc'){const best=c.plays.filter(x=>x.tool==='casc').reduce((m,x)=>Math.max(m,x.n||0),0);
-    return top(TLNAME.casc,'tlback')+`<div class="tlbig">${T.n}</div><div class="tlmoney">$${(T.n*0.1).toFixed(2).replace('.',',')}</div>${best?`<p class="hint">Récord: ${best} cascaritas</p>`:''}
-    ${T.done?'':`<button class="btn pri tlplus" data-act="tlplus">+1</button><div class="brow"><button class="btn" data-act="tlminus">−1</button><button class="btn" data-act="tlstop">🏁 Terminar</button></div>`}${end}${tlPlays('casc')}`}
+    return top(TLNAME.casc)+`<p class="hint">Cuando termine, pon cuántas hizo.${best?` Récord: ${best}.`:''}</p>
+    <div class="tlnum"><button class="btn" data-act="tlminus">−</button><input class="in" id="tln" type="number" inputmode="numeric" min="0" value="${T.n||''}" placeholder="0" ${T.done?'disabled':''}><button class="btn" data-act="tlplus">+</button></div>
+    <label class="tlvm"><input type="checkbox" id="tlvm" ${T.vm?'checked':''} ${T.done?'disabled':''}> 🌍 Hizo la vuelta al mundo después de las 10 <b>+ $2</b></label>
+    <div class="tlmoney" id="tlmoney">$${cascMoney(T)}</div>
+    ${T.done?'':`<button class="btn pri tlgo" data-act="tlstop">✓ Listo</button>`}${end}${tlPlays('casc')}`}
   // Dime una letra
-  if(!T.lid)return top(TLNAME.letra,'tlback')+`<p class="hint">Elige la categoría. Tiene que decir 5 antes de que se acabe el tiempo.</p>
-    ${c.letras.map((l,i)=>`<div class="row"><div class="rh" style="grid-template-columns:minmax(0,1fr) auto"><div class="rmain"><b>${esc(l.t||'Sin título')}</b><small>${(l.a||[]).length} respuestas posibles</small></div><div class="mv"><button class="btn sm" data-act="tledit" data-i="${i}">Editar</button><button class="btn sm pri" data-act="tlpick" data-i="${i}">Jugar ▶</button></div></div>
-      ${T.edit===i?`<div style="margin-top:8px"><input class="in" data-lf="t" data-i="${i}" value="${esc(l.t||'')}" placeholder="5 equipos con A"><textarea class="in" data-lf="a" data-i="${i}" rows="6" style="margin-top:6px" placeholder="Una respuesta por línea">${esc((l.a||[]).join('\n'))}</textarea><div class="brow" style="margin-top:6px"><button class="btn sm dan" data-act="tldel" data-i="${i}">Borrar</button><button class="btn sm" data-act="tledit" data-i="${i}">Listo</button></div></div>`:''}</div>`).join('')}
-    <button class="btn newcat" data-act="tlnew">+ Nueva categoría</button>${tlPlays('letra')}`;
-  const l=c.letras.find(x=>x.id===T.lid)||{t:'',a:[]};
-  return top(TLNAME.letra,'tlback')+`<div class="tlq">${esc(l.t)}</div>${secs([30,40,45])}${clock}
+  if(!T.lc)return top(TLNAME.letra)+`<p class="hint">Elige la categoría y luego la letra.</p>
+    <div class="tlcats">${c.lcats.map(l=>`<button class="btn" data-act="tllc" data-id="${esc(l.id)}">${esc(l.emoji||'🔤')} ${esc(l.name)}<small>${ABC.filter(x=>(l.m[x]||[]).length>=5).length} letras listas</small></button>`).join('')}</div>${tlPlays('letra')}`;
+  const L=lcOf(T.lc);if(!L){T.lc=null;return vTools()}
+  if(!T.L){if(T.edit)return top(esc(L.name))+`<p class="hint">Una línea por letra: «A: Arsenal, Ajax, Aucas».</p><textarea class="in" id="tlled" rows="18">${esc(ABC.filter(x=>(L.m[x]||[]).length).map(x=>x+': '+L.m[x].join(', ')).join('\n'))}</textarea><button class="btn pri" style="width:100%;margin-top:8px" data-act="tlledok">Guardar</button>`;
+    return top(esc(L.name))+`<p class="hint">El crack elige la letra. Las grises tienen menos de 5 respuestas.</p>
+    <div class="tlabc">${ABC.map(x=>{const k=(L.m[x]||[]).length;return`<button class="btn ${k>=5?'':'few'}" data-act="tlL" data-l="${x}">${x}<small>${k}</small></button>`}).join('')}</div>
+    <div class="brow" style="margin-top:10px"><button class="btn" data-act="tlrand">🎲 Al azar</button><button class="btn" data-act="tlledit">✏️ Editar</button></div>`}
+  const A=L.m[T.L]||[];
+  return top(esc(L.name))+`<div class="tlq">5 ${esc(L.word||L.name)} con ${T.L}</div>${secs([30,40,45])}${clock}
     <div class="tldots">${[0,1,2,3,4].map(i=>`<i class="${i<T.n?'on':''}">${i+1}</i>`).join('')}</div>
-    ${T.done?'':(T.run?`<button class="btn pri tlplus" data-act="tlplus">✓ +1</button><div class="brow"><button class="btn" data-act="tlminus">−1</button><button class="btn" data-act="tlshow">${T.show?'🙈 Ocultar':'👀 Ver respuestas'}</button></div>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}
-    ${T.show||T.done?`<div class="tlans">${(l.a||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}${end}`;
+    ${T.done?'':(T.run?`<button class="btn pri tlplus" data-act="tlplus">✓ +1</button><div class="brow"><button class="btn" data-act="tlminus">−1</button></div>`:`<button class="btn pri tlgo" data-act="tlstart">▶ Empezar</button>`)}
+    ${eye('Ver respuestas',A)}${end}`;
 }
 function tlEnd(full){const T=S.tl;if(!T)return;T.run=false;T.done=true;
   if(T.tool==='nsn')T.res=full?`🏆 Aguantó los ${T.secs} s`:`Lo dijo a los ${Math.max(1,Math.round(T.secs-T.left))} s`;
-  else if(T.tool==='casc')T.res=`${T.n} cascaritas · $${(T.n*0.1).toFixed(2).replace('.',',')}`;
-  else T.res=`${T.n}/5${T.n>=5?' 🏆':''}`;
+  else if(T.tool==='casc')T.res=`${T.n} cascaritas${T.vm?' + vuelta al mundo':''} · $${cascMoney(T)}`;
+  else{const L=lcOf(T.lc);T.res=`${T.n}/5${T.n>=5?' 🏆':''} · 5 ${L?(L.word||L.name):''} con ${T.L}`}
   try{navigator.vibrate&&navigator.vibrate(full?[120,80,120]:250)}catch(e){}render()}
 function tlTick(){const T=S.tl;if(!T||!T.run||S.view!=='tools')return;T.left=Math.max(0,T.secs-(Date.now()-T.t0)/1000);const el=$('#tlt');if(el){el.textContent=tlFmt(T.left);el.classList.toggle('red',T.left<=5)}if(T.left<=0)tlEnd(T.tool==='nsn')}
 if(!window.__tlI)window.__tlI=setInterval(tlTick,100);
-function tlSave(){const T=S.tl;if(!T||!T.done)return;const c=toolsDoc();const nm=$('#tlname'),us=$('#tluser');if(nm)T.part.name=nm.value.trim();if(us)T.part.user=us.value.trim().replace(/^@+/,'');
+function tlSave(){const T=S.tl;if(!T||!T.done)return;const c=toolsDoc();capRead('tl',T.part);
   let p=T.pid&&c.plays.find(x=>x.id===T.pid);if(!p){p={id:uid(),at:Date.now()};T.pid=p.id;c.plays.unshift(p)}
-  const l=T.tool==='letra'&&c.letras.find(x=>x.id===T.lid);
-  Object.assign(p,{tool:T.tool,label:l?l.t:TLNAME[T.tool],res:T.res+(l?' · '+l.t:''),n:T.n,name:T.part.name,user:T.part.user,net:T.part.net,by:(S.me&&S.me.name)||''});
+  Object.assign(p,{tool:T.tool,res:T.res,n:T.n,name:T.part.name,tt:T.part.tt,ig:T.part.ig,user:T.part.tt||T.part.ig,net:T.part.tt?'tt':'ig',by:(S.me&&S.me.name)||''});
   c.plays=c.plays.slice(0,150);save(c);T.saved=true}
-function bindTools(){const T=S.tl;if(!T)return;const nm=$('#tlname'),us=$('#tluser');
-  if(nm)nm.addEventListener('input',()=>{T.part.name=nm.value});if(us)us.addEventListener('input',()=>{T.part.user=us.value.replace(/^@+/,'')});
-  document.querySelectorAll('[data-lf]').forEach(el=>el.addEventListener('change',()=>{const c=toolsDoc(),l=c.letras[+el.dataset.i];if(!l)return;if(el.dataset.lf==='t')l.t=el.value.trim();else l.a=el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);save(c)}))}
+function bindTools(){const T=S.tl;if(!T)return;
+  ['name','tt','ig'].forEach(k=>{const el=$('#tl'+k);if(el)el.addEventListener('input',()=>{T.part[k]=k==='name'?el.value:cleanU(el.value)})});
+  const n=$('#tln');if(n)n.addEventListener('input',()=>{T.n=Math.max(0,parseInt(n.value,10)||0);const m=$('#tlmoney');if(m)m.textContent='$'+cascMoney(T)});
+  const vm=$('#tlvm');if(vm)vm.addEventListener('change',()=>{T.vm=vm.checked;const m=$('#tlmoney');if(m)m.textContent='$'+cascMoney(T)})}
 function catCard(c){
   const g=c.game||0,jj=isJJ(c),cid=esc(c.id),dg=jj?` data-g="${g}"`:'';
   const st=statusChips(c,g).replace('Listo para grabar','✓ Listo').replace('Listo para jugar','✓ Listo');
@@ -1013,7 +1038,7 @@ function encCard(p){
   <div class="cbtn"><button class="btn" data-act="tablero" data-p="${esc(p.id)}">Tablero</button><button class="btn" data-act="encplacas" data-p="${esc(p.id)}">Placas</button><button class="btn pri" data-act="contar" data-p="${esc(p.id)}">Contar ▶</button></div></article>`;
 }
 function vBanco(){
-  return`<button class="btn tlopen" data-act="tools">⏱️ Herramientas de cancha<small>Ni sí ni no · Cascaritas · Dime una letra</small></button><div class="cats">${S.cats.filter(c=>!isTool(c)).map(catCard).join('')}<div class="newrow"><button class="btn newcat" data-act="newcat">+ Reto 100%</button><button class="btn newcat" data-act="newjj">+ ¿Jugaron juntos?</button><button class="btn newcat" data-act="newem">+ Con emojis</button></div></div>
+  return`<div class="cats">${S.cats.filter(c=>!isTool(c)).map(catCard).join('')}${Object.entries(TLNAME).map(([k,l])=>`<article class="cat cc"><div class="ct"><h2>${l}</h2></div><div class="cbtn"><button class="btn pri" data-act="tlgo" data-t="${k}">Jugar ▶</button></div></article>`).join('')}<div class="newrow"><button class="btn newcat" data-act="newcat">+ Reto 100%</button><button class="btn newcat" data-act="newjj">+ ¿Jugaron juntos?</button><button class="btn newcat" data-act="newem">+ Con emojis</button></div></div>
   <h3 class="sect">Encuestas · Le preguntamos a 100 cracks</h3>
   <div class="cats">${S.encs.map(encCard).join('')}<button class="btn newcat" data-act="newenc">+ Nueva encuesta</button></div>
   <section class="sec"><h3>Respaldo</h3><p>Todo se comparte solo con el equipo. El respaldo es un archivo con todo, fotos incluidas, por si acaso.</p>
@@ -1359,7 +1384,7 @@ function vPrepEM(c){
       <input class="in" data-jf="why" data-k="${ci}" value="${esc(cd.why||'')}" placeholder="Dato que sale al revelar (opcional)" aria-label="Dato" style="margin-top:6px">
       <div class="ob" style="margin-top:8px"><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(A.id)}">📷 Imagen de la pista</button><button class="btn sm dan" data-act="emdel" data-p="${pos}">Quitar</button></div></details></div>`}).join('');
   const f=jjMiss(c),na=jjNoAns(c),G=c.game||0,plays=(c.plays||[]).filter(x=>(x.g||0)===G).slice(0,40);
-  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`:'';
+  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${userBtns(x)}</div>`).join('')}</div>`:'';
   return`<div class="top"><button class="btn sm" data-act="home">‹ ${S.it?'Volver':'Inicio'}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Jugar</button></div>
   ${gameBar(c)}
   <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-cf="emoji" value="${esc(c.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-cf="name" value="${esc(c.name)}"></label></div>
@@ -1385,7 +1410,7 @@ function vPrepJJ(c){
       <input class="in" data-jf="why" data-k="${ci}" value="${esc(cd.why||'')}" placeholder="Dónde o cuándo (sale al revelar)" aria-label="Dato">
       <div class="ob" style="margin-top:8px"><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(A.id)}">📷 Foto 1</button><button class="btn sm" data-act="ph" data-k="${ci}" data-o="${esc(B.id)}">📷 Foto 2</button></div></details></div>`}).join('');
   const f=jjMiss(c),na=jjNoAns(c),G=c.game||0,plays=(c.plays||[]).filter(x=>(x.g||0)===G).slice(0,40);
-  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${x.user?`<button class="btn sm" data-act="jjcopy" data-u="${esc('@'+x.user)}">${x.net==='ig'?'IG':'TikTok'} @${esc(x.user)} 📋</button>`:'<small>sin usuario</small>'}</div>`).join('')}</div>`:'';
+  const playsBlk=plays.length?`<div class="blk"><h3>Quién jugó · Juego ${G+1}</h3>${plays.map(x=>`<div class="jjpl"><b>${esc(x.name||'Sin nombre')}</b><span class="jjpls">${x.ok}/${x.n}</span>${userBtns(x)}</div>`).join('')}</div>`:'';
   return`<div class="top"><button class="btn sm" data-act="home">‹ ${S.it?'Volver':'Inicio'}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><button class="btn sm pri" data-act="start" data-c="${esc(c.id)}">Jugar</button></div>
   ${gameBar(c)}
   <div style="display:grid;grid-template-columns:80px 1fr;gap:8px"><label class="fld"><span>Icono</span><input class="in" data-cf="emoji" value="${esc(c.emoji)}"></label><label class="fld"><span>Nombre</span><input class="in" data-cf="name" value="${esc(c.name)}"></label></div>
@@ -1574,8 +1599,7 @@ function recJJ(c,R){
     <div class="jjsc"><b><span id="jjnum" data-to="${ok}">${go?0:ok}</span><small>/${n}</small></b><span>${tier[1]}</span></div>
     <div class="jjdots">${L.map((it,i)=>{const a=R.res[i],has=(a==='si'||a==='no')&&(it.ans===true||it.ans===false),good=has&&((a==='si')===it.ans);return`<i class="${has?(good?'ok':'ko'):''}" style="animation-delay:${(.45+i*.16).toFixed(2)}s">${i+1}</i>`}).join('')}</div></div>
     <div class="jjcap"><div class="jjcap-t">🎬 Para etiquetarle en el video</div>
-      <input class="in" id="jjname" placeholder="Nombre del crack" value="${esc(P.name)}" autocomplete="off" autocapitalize="words" enterkeyhint="next">
-      <div class="jjnet">${[['tt','TikTok'],['ig','Instagram']].map(([k,l])=>`<button class="btn sm ${P.net===k?'on':''}" data-act="jjnet" data-n="${k}">${l}</button>`).join('')}<input class="in" id="jjuser" placeholder="@usuario" value="${esc(P.user?'@'+P.user.replace(/^@+/,''):'')}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+      ${capFields('jj',P)}
       <small>Si es menor de edad, pide el usuario de su papá, su mamá o su escuela.</small></div>
     ${ev?`<div class="rate3">${RATE.map(([k,l])=>`<button class="btn ${k} ${r===k?'on':''}" data-act="rrate" data-r="${k}">${l}</button>`).join('')}</div><button class="btn pri" data-act="rsave">💾 Guardar</button>`:''}
     <button class="btn${ev?'':' pri'}" data-act="rr">Otra persona ▶</button>
@@ -2081,22 +2105,22 @@ document.addEventListener('click',async e=>{
     case'start':if(c){gotoGame(c,t.dataset.g);startRec(c)}break;
     case'jsi':case'jno':{const R=S.rec;if(!R||R.i<0||R.i>=R.list.length)break;R.res[R.i]=a==='jsi'?'si':'no';drawRec();break}
     case'jjnet':{const R=S.rec;if(!R)break;R.part=R.part||{name:'',user:'',net:'tt'};const nm=$('#jjname'),us=$('#jjuser');if(nm)R.part.name=nm.value.trim();if(us)R.part.user=us.value.trim().replace(/^@+/,'');R.part.net=t.dataset.n;jjSavePlay();drawRec();break}
-    case'tools':S.view='tools';S.tl=tlState(null);render();scrollTo(0,0);break;
-    case'tlgo':S.tl=tlState(t.dataset.t);render();scrollTo(0,0);break;
-    case'tlback':{const T=S.tl;if(T&&T.tool==='letra'&&T.lid){S.tl=tlState('letra')}else S.tl=tlState(null);render();scrollTo(0,0);break}
-    case'tlsec':{const T=S.tl;if(T&&!T.run&&!T.done){T.secs=+t.dataset.s;T.left=T.secs;const c=toolsDoc(),l=T.lid&&c.letras.find(x=>x.id===T.lid);if(l){l.secs=T.secs;save(c)}render()}break}
+    case'tools':S.view='tools';S.tl=tlState('nsn');render();scrollTo(0,0);break;
+    case'tlgo':S.view='tools';S.tl=tlState(t.dataset.t);render();scrollTo(0,0);break;
+    case'tlback':{const T=S.tl;if(T&&T.tool==='letra'&&T.L){const n=tlState('letra');n.lc=T.lc;S.tl=n}else if(T&&T.tool==='letra'&&T.lc){if(T.edit)T.edit=false;else S.tl=tlState('letra')}else{S.view='home';S.tl=null}render();scrollTo(0,0);break}
+    case'tlsec':{const T=S.tl;if(T&&!T.run&&!T.done){T.secs=+t.dataset.s;T.left=T.secs;render()}break}
     case'tlstart':{const T=S.tl;if(!T)break;T.run=true;T.t0=Date.now();T.left=T.secs;render();break}
-    case'tlstop':{const T=S.tl;if(T&&(T.run||T.tool==='casc'))tlEnd(false);break}
-    case'tlplus':{const T=S.tl;if(!T||T.done)break;T.n++;if(T.tool==='letra'&&T.n>=5){T.left=Math.max(0,T.secs-(Date.now()-T.t0)/1000);tlEnd(true);break}render();break}
-    case'tlminus':{const T=S.tl;if(T&&T.n>0){T.n--;render()}break}
+    case'tlstop':{const T=S.tl;if(!T)break;if(T.tool==='casc'){const n=$('#tln');if(n)T.n=Math.max(0,parseInt(n.value,10)||0);tlEnd(false)}else if(T.run)tlEnd(false);break}
+    case'tlplus':{const T=S.tl;if(!T||T.done)break;if(T.tool==='casc'){const n=$('#tln');T.n=(n?Math.max(0,parseInt(n.value,10)||0):T.n)+1;render();break}T.n++;if(T.tool==='letra'&&T.n>=5){T.left=Math.max(0,T.secs-(Date.now()-T.t0)/1000);tlEnd(true);break}render();break}
+    case'tlminus':{const T=S.tl;if(!T||T.done)break;if(T.tool==='casc'){const n=$('#tln');T.n=Math.max(0,(n?parseInt(n.value,10)||0:T.n)-1);render();break}if(T.n>0){T.n--;render()}break}
     case'tlshow':{const T=S.tl;if(T){T.show=!T.show;render()}break}
-    case'tlreset':{const T=S.tl;if(!T)break;const n=tlState(T.tool);n.lid=T.lid;n.secs=T.secs;n.left=T.secs;n.part={name:'',user:'',net:T.part.net};S.tl=n;render();break}
-    case'tlnet':{const T=S.tl;if(!T)break;const nm=$('#tlname'),us=$('#tluser');if(nm)T.part.name=nm.value.trim();if(us)T.part.user=us.value.trim().replace(/^@+/,'');T.part.net=t.dataset.n;render();break}
+    case'tlreset':{const T=S.tl;if(!T)break;const n=tlState(T.tool);n.lc=T.lc;n.L=T.L;n.secs=T.secs;n.left=T.secs;S.tl=n;render();break}
     case'tlsave':tlSave();render();toast('Guardado 🩵');break;
-    case'tlpick':{const c=toolsDoc(),l=c.letras[+t.dataset.i];if(!l)break;const n=tlState('letra');n.lid=l.id;n.secs=l.secs||30;n.left=n.secs;S.tl=n;render();scrollTo(0,0);break}
-    case'tledit':{const T=S.tl,i=+t.dataset.i;if(T){T.edit=T.edit===i?null:i;render()}break}
-    case'tlnew':{const c=toolsDoc();c.letras.push({id:uid(),t:'5 … con A',a:[],secs:30});save(c);S.tl.edit=c.letras.length-1;render();break}
-    case'tldel':{const c=toolsDoc(),i=+t.dataset.i;if(!confirmTap('tldel'+i,'Toca «Borrar» otra vez'))break;c.letras.splice(i,1);save(c);S.tl.edit=null;render();break}
+    case'tllc':{const n=tlState('letra');n.lc=t.dataset.id;S.tl=n;render();scrollTo(0,0);break}
+    case'tlL':{const T=S.tl;if(!T)break;const n=tlState('letra');n.lc=T.lc;n.L=t.dataset.l;const L=lcOf(T.lc);n.secs=(L&&L.secs)||30;n.left=n.secs;S.tl=n;render();scrollTo(0,0);break}
+    case'tlrand':{const T=S.tl,L=T&&lcOf(T.lc);if(!L)break;const ok=ABC.filter(x=>(L.m[x]||[]).length>=5);if(!ok.length)break;const n=tlState('letra');n.lc=T.lc;n.L=ok[Math.floor(Math.random()*ok.length)];n.secs=L.secs||30;n.left=n.secs;S.tl=n;render();break}
+    case'tlledit':{const T=S.tl;if(T){T.edit=true;render()}break}
+    case'tlledok':{const T=S.tl,L=T&&lcOf(T.lc),ta=$('#tlled');if(!L||!ta)break;const m={};ta.value.split(/\r?\n/).forEach(line=>{const mm=line.match(/^\s*([A-Za-zÑñ])\s*[:\-]\s*(.*)$/);if(mm){const k=mm[1].toUpperCase();m[k]=mm[2].split(',').map(x=>x.trim()).filter(Boolean)}});L.m=m;save(toolsDoc());T.edit=false;toast('Guardado 🩵');render();break}
     case'jjcopy':{const u=t.dataset.u;try{navigator.clipboard.writeText(u).then(()=>toast('Copiado: '+u),()=>toast(u))}catch(e){toast(u)}break}
     case'jjans':{if(!c)break;const cd=c.cards[k],v=t.dataset.v==='1';cd.ans=cd.ans===v?null:v;save(c);render();break}
     case'newem':{const id='m'+uid();const n=mkEM(id,Array.from({length:10},()=>['','','']));n.pos=S.cats.length;S.cats.push(n);save(n);S.view='prep';S.cid=id;render();scrollTo(0,0);break}
