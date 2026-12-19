@@ -235,6 +235,15 @@ body.hasnav .bnav{display:flex}
 .mrow small{display:block;color:var(--mut);font-weight:500}
 .mrow .nol{color:#C42330}
 .pill.res{background:#ECE8FF;color:#6D4FE0}
+.srow{display:grid;gap:3px;width:100%;text-align:left;padding:12px 0;border:0;border-bottom:1px solid rgba(9,39,71,.08);background:none;color:var(--navy);cursor:pointer}
+.srow b{font:700 15px/1.2 var(--fh)}.srow span{font:500 15px/1.35 var(--fb)}.srow small{font:500 13px var(--fb);color:var(--mut)}
+.srow.nw b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5323E;margin-right:7px;vertical-align:2px}
+.sugc{border:1.5px solid #F7C6CB}
+.bnav button.dot span{position:relative}.bnav button.dot span::after{content:"";position:absolute;top:-30px;right:-6px;width:9px;height:9px;border-radius:50%;background:#E5323E;box-shadow:0 0 0 2px #fff}
+.blk.who{border:1.5px solid rgba(30,155,215,.35)}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(9,39,71,.08)}.wrow:last-child{border-bottom:0}
+.wrow b{display:block;font:700 16px/1.2 var(--fh)}.wrow small{font:500 13px var(--fb);color:var(--mut)}
+.howd summary{cursor:pointer;font:700 16px var(--fh);color:#1E86C0;list-style:none}.howd summary::-webkit-details-marker{display:none}.howd summary::after{content:" ›"}.howd[open] summary{margin-bottom:8px}
 .capl .una{flex-basis:100%;color:#FFCB50;font-weight:700}
 .fld>span{font-family:var(--fb)}
 </style>
@@ -755,7 +764,7 @@ function mk(id,emoji,name,phrase,mode,rows,order){
   return{id,emoji,name,phrase,mode,showName:mode==='apodo',cards,order:order.map(p=>PCTS.indexOf(p)),tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
 }
 
-const S={tasks:[],tab:null,heroI:0,cf:'',cq:'',cev:'',eev:'',tf:'p',cats:[],evs:[],encs:[],crests:[],takes:[],evg:{},flash:null,votes:new Map(),out:new Map(),tomb:{},mark:{},code:null,net:'',booted:false,dev:null,view:'home',cid:null,pid:null,ev:null,lock:false,uiSaved:false,urls:{},rec:null,board:null,open:{},pre:[],placaTok:null,encLog:[],encQ:'',encEdit:false,ready:null};
+const S={sugs:[],tasks:[],tab:null,heroI:0,cf:'',cq:'',cev:'',eev:'',tf:'p',cats:[],evs:[],encs:[],crests:[],takes:[],evg:{},flash:null,votes:new Map(),out:new Map(),tomb:{},mark:{},code:null,net:'',booted:false,dev:null,view:'home',cid:null,pid:null,ev:null,lock:false,uiSaved:false,urls:{},rec:null,board:null,open:{},pre:[],placaTok:null,encLog:[],encQ:'',encEdit:false,ready:null};
 const cat=id=>S.cats.find(c=>c.id===id);
 const evOf=id=>S.evs.find(e=>e.id===id);
 const enc=id=>S.encs.find(p=>p.id===id);
@@ -791,7 +800,7 @@ const gameBar=(c,extra)=>`<div class="games">${Array.from({length:nGames(c)},(_,
 const SB='https://pkgxbwhbvdrhywknwnbp.supabase.co/rest/v1/';
 const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrZ3hid2hidmRyaHl3a253bmJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzM4MTksImV4cCI6MjExMjMwOTgxOX0.h5HkhYsGuT3MAHv_ATTeOEbUmhxW42mbvGvhYCggisU';
 const PACKS=['fotos-1.pack','fotos-2.pack','fotos-3.pack','fotos-4.pack','fotos-5.pack','fotos-6.pack','fotos-7.pack','fotos-8.pack','fotos-9.pack','fotos-10.pack','fotos-11.pack','fotos-12.pack','fotos-13.pack'];
-const KOF={retos:'r',eventos:'e',encuestas:'p',escudos:'x',tomas:'t',tareas:'k'};
+const KOF={retos:'r',eventos:'e',encuestas:'p',escudos:'x',tomas:'t',tareas:'k',sugerencias:'s'};
 
 /* ---------- almacenamiento local (IndexedDB) ---------- */
 let idbP=null;
@@ -822,11 +831,11 @@ function isoMs(t){const m=/^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\
 const back=t=>new Date(Math.max(0,isoMs(t)-10000)).toISOString();
 
 /* ---------- guardado: retos, eventos y encuestas ---------- */
-const COL={r:'retos',e:'eventos',p:'encuestas',x:'escudos',t:'tomas',k:'tareas'};
-const list=k=>k==='r'?S.cats:k==='e'?S.evs:k==='x'?S.crests:k==='t'?S.takes:k==='k'?S.tasks:S.encs;
-function setList(k,v){if(k==='k'){S.tasks=v;return}if(k==='r')S.cats=v;else if(k==='e')S.evs=v;else if(k==='x')S.crests=v;else if(k==='t')S.takes=v;else S.encs=v}
+const COL={r:'retos',e:'eventos',p:'encuestas',x:'escudos',t:'tomas',k:'tareas',s:'sugerencias'};
+const list=k=>k==='r'?S.cats:k==='e'?S.evs:k==='x'?S.crests:k==='t'?S.takes:k==='k'?S.tasks:k==='s'?S.sugs:S.encs;
+function setList(k,v){if(k==='k'){S.tasks=v;return}if(k==='s'){S.sugs=v;return}if(k==='r')S.cats=v;else if(k==='e')S.evs=v;else if(k==='x')S.crests=v;else if(k==='t')S.takes=v;else S.encs=v}
 let lt=null;
-function flushLocal(){clearTimeout(lt);lt=null;iput('kv','cats',clone(S.cats));iput('kv','evs',clone(S.evs));iput('kv','encs',clone(S.encs));iput('kv','crests',clone(S.crests));iput('kv','takes',clone(S.takes));iput('kv','tasks',clone(S.tasks))}
+function flushLocal(){clearTimeout(lt);lt=null;iput('kv','cats',clone(S.cats));iput('kv','evs',clone(S.evs));iput('kv','encs',clone(S.encs));iput('kv','crests',clone(S.crests));iput('kv','takes',clone(S.takes));iput('kv','tasks',clone(S.tasks));iput('kv','sugs',clone(S.sugs))}
 function saveLocal(){clearTimeout(lt);lt=setTimeout(flushLocal,250)}
 addEventListener('pagehide',()=>{if(lt)flushLocal()});
 function saveUI(){iput('kv','ui',{ev:S.ev,lock:S.lock})}
@@ -849,7 +858,7 @@ function showMe(){
 }
 const initials=()=>{const n=String((S.me&&S.me.name)||'').trim();if(!n)return'PC';const w=n.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:n.slice(0,1)).toUpperCase()};
 const ago=t=>{if(!t)return'Nunca';const d=(Date.now()-new Date(t))/60000;if(d<2)return'Ahora';if(d<60)return'Hace '+Math.round(d)+' min';if(d<1440)return'Hace '+Math.round(d/60)+' h';return new Date(t).toLocaleDateString('es-EC',{weekday:'short',day:'numeric'})+' '+new Date(t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'})};
-const COLN={retos:'dinámica',eventos:'evento',encuestas:'encuesta',escudos:'escudo',tomas:'toma',tareas:'tarea'};
+const COLN={retos:'dinámica',eventos:'evento',encuestas:'encuesta',escudos:'escudo',tomas:'toma',tareas:'tarea',sugerencias:'sugerencia'};
 async function vTeamLoad(){
   const a=$('#app');a.innerHTML=`<div class="top"><button class="btn sm" data-act="evlist">‹ Volver</button><h2>Equipo</h2><span></span></div><p class="hint">Cargando…</p>`;
   let r=null;try{r=await api('rpc/din_equipo',{method:'POST',body:{}})}catch(e){}
@@ -1055,6 +1064,7 @@ async function boot(){
   const lx=await iget('kv','crests');if(Array.isArray(lx))S.crests=lx;
   const lt2=await iget('kv','takes');if(Array.isArray(lt2))S.takes=lt2;
   const lk=await iget('kv','tasks');if(Array.isArray(lk))S.tasks=lk;
+  const ls=await iget('kv','sugs');if(Array.isArray(ls))S.sugs=ls;
   ['r','e','p','x'].forEach(k=>list(k).sort((a,b)=>(a.pos||0)-(b.pos||0)));
   const ui=await iget('kv','ui');if(ui&&typeof ui==='object'){S.uiSaved=true;S.ev=ui.ev||null;S.lock=!!ui.lock}
   const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.igAcct=ig.acct||null;S.igAt=ig.at||''}
@@ -1497,6 +1507,7 @@ function stepsFor(m){
   return['Pon al crack frente a la cámara con el celular de la app en la mano o en el trípode.','Toca Iniciar ▶ y di la frase de inicio.',mid,'Sigue así hasta el 10%. Al final califica el video: 🔥 Editar, 👍 Posible o 👎 No va.'];
 }
 function whoBlk(e,g){if(S.lock)return'';const w=whoOf(e,g),k=gKey(g);return`<div class="blk"><h3>Con quién se graba</h3><div class="chips">${WHO.map(([x,l])=>`<button class="gbtn ${w.includes(x)?'on':''}" data-act="whoset" data-g="${esc(k)}" data-w="${x}">${w.includes(x)?'✓ ':''}${l}</button>`).join('')}</div></div>`}
+function evPlays(e,c,k){const ids=new Set(S.takes.filter(t=>t.ev===e.id&&t.k===k&&!t.del).map(t=>t.id));return(c.plays||[]).filter(p=>ids.has(p.id))}
 function vItem(e,key){
   const G=evGroups(e),i=G.findIndex(g=>gKey(g)===key);
   if(i<0){S.view='home';S.it=null;return vHome()}
@@ -1509,13 +1520,15 @@ function vItem(e,key){
     const k=ck(sg),cid=esc(c.id);
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
-    const jj=isJJ(c);
+    const jj=isJJ(c),pl=evPlays(e,c,k),gone=stOf(e,k)!=='todo';
     return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?(isEM(c)?`Adivina con emojis · ${jjOrd(c,sg).length}, del más fácil al más difícil`:`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`):`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button>${jj?'':`<button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">${jj?'Jugar ▶':'Iniciar ▶'}</button></div>
-    <div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
-    <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
-    ${stBlk(e,k,'Estado'+(gs.length>1?' del Juego '+(sg+1):''))}${tk?`<div class="blk"><h3>Tomas</h3><div class="chips" style="margin:0">${tk}</div></div>`:''}${whoBlk(e,g)}`;
+    ${pl.length?`<div class="blk who"><h3>Quién jugó · para etiquetar</h3>${pl.map(x=>`<div class="wrow"><span><b>${esc(x.name&&!/^(instagram|tiktok)$/i.test(x.name)?x.name:'Crack')}</b><small>${x.ok!=null?x.ok+' de '+x.n:''}</small></span>${userBtns(x)}</div>`).join('')}</div>`:''}
+    ${gone?stBlk(e,k,'Estado'+(gs.length>1?' del Juego '+(sg+1):'')):''}
+    ${gone?`<details class="blk howd"><summary>Cómo se juega</summary><p class="frase2">«${esc(c.phrase)}»</p><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:`<div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
+    <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`}
+    ${gone?'':stBlk(e,k,'Estado'+(gs.length>1?' del Juego '+(sg+1):''))}${tk&&!pl.length?`<div class="blk"><h3>Tomas</h3><div class="chips" style="margin:0">${tk}</div></div>`:''}${gone?'':whoBlk(e,g)}`;
   }
   if(g.t==='e'){
     const p=enc(g.it.e),t=encTot(p.id),k=ks[0],pid=esc(p.id);
@@ -2437,8 +2450,8 @@ function pieces(e){const out=[];if(!e)return out;evGroups(e).forEach(G=>gKeys(G)
   if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name+(G.gs.length>1?' · Juego '+(+k.split(':').pop()+1):'');kind=MODE_SUB[c.mode]||'Reto del 100%'}
   else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;kind='Encuesta'}
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';kind='Video'}
-  const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&st!=='pub'&&e.disc&&e.disc[k])return;
-  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
+  const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&(st==='todo'||(st!=='pub'&&e.disc&&e.disc[k])))return;
+  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:G.t==='v'&&G.it.sale||'',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
 function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
   const pend=e.closed?0:Math.max(0,Math.max(n,ready.length)-sent.length);
   return{P,ready,sent,rec,n,pend,sinf:Math.max(0,n-P.length),due:D.due||'',late:!!(D.due&&D.due<todayISO()&&pend>0)}}
@@ -2446,7 +2459,7 @@ const DLL={'':'Por entregar',env:'Enviado',rec:'Recibido'},DLC={'':'pe',env:'env
 const dbar=d=>{const T=Math.max(d.n,d.ready.length,d.sent.length,1);return`<span class="dbar"><i class="a" style="width:${d.rec.length/T*100}%"></i><i class="b" style="width:${(d.sent.length-d.rec.length)/T*100}%"></i></span>`};
 const ptop=(t,n,btn,act)=>`<div class="ptop"><h1>${esc(t)}${n!=null?`<em>${n}</em>`:''}</h1>${btn?`<button class="btn pri" data-act="${act}">${esc(btn)}</button>`:''}</div>`;
 function pRow(p,ent){if(p.res&&!ent)return`<button class="prow" data-act="resp" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(STL[p.st])} · ${esc(p.e.name)}</small></span><span class="pill res">Reserva</span></button>`;const rdy=p.st==='ed'||p.st==='pub'||p.dl;const pill=ent?(p.int?'<span class="pill int">Solo PCEC</span>':rdy?`<span class="pill ${DLC[p.dl]}">${DLL[p.dl]}</span>`:'<span class="pill sd">Aún no</span>'):`<span class="sp ${p.st}">${p.st==='pub'&&p.views?'▶ '+fmtN(p.views):esc(STL[p.st])}</span>`;
-  return`<button class="prow" data-act="${ent?'dpc':'pit'}" data-e="${esc(p.e.id)}" data-k="${esc(ent?p.k:gKey(p.G))}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${ent?esc(STL[p.st])+(p.dr?' · con enlace':''):esc(p.kind)+' · '+esc(p.e.name)}</small></span>${pill}</button>`}
+  return`<button class="prow" data-act="${ent?'dpc':'pit'}" data-e="${esc(p.e.id)}" data-k="${esc(ent?p.k:gKey(p.G))}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${ent?esc(STL[p.st])+(p.dr?' · con enlace':''):(p.sale&&p.st==='ed'?'Sale '+esc(saleTxt(p.sale)):esc(p.kind))+' · '+esc(p.e.name)}</small></span>${pill}</button>`}
 
 /* ---------- tareas (próximos pasos) ---------- */
 const tasksAll=()=>S.tasks.filter(x=>x&&!x.del);
@@ -2473,7 +2486,8 @@ function vInicio(){
   const rank={ed:0,grab:1,pub:2,todo:3},cur=new Set(U.map(x=>x.id));
   const rec=all.filter(p=>cur.has(p.e.id)||p.st!=='todo').sort((a,b)=>rank[a.st]-rank[b.st]).slice(0,4);
   const T=tasksAll().filter(x=>!x.done).sort(tSort).slice(0,5);
-  return hero+kp+`<div class="card"><h3>Contenidos recientes <button data-act="tab" data-t="cont">Ver todos</button></h3>${rec.length?rec.map(p=>pRow(p)).join(''):'<p class="hint">Cuando metas dinámicas a una cobertura aparecen aquí.</p>'}</div>
+  const SG=sugsAll().filter(x=>!x.read);
+  return hero+(SG.length?`<div class="card sugc"><h3>📬 Buzón de organizadores <span class="pill late">${SG.length} nueva${SG.length>1?'s':''}</span></h3>${SG.slice(0,3).map(sRow).join('')}<button class="seeall" data-act="sugall">Ver todo el buzón</button></div>`:'')+kp+`<div class="card"><h3>Contenidos recientes <button data-act="tab" data-t="cont">Ver todos</button></h3>${rec.length?rec.map(p=>pRow(p)).join(''):'<p class="hint">Cuando metas dinámicas a una cobertura aparecen aquí.</p>'}</div>
   <div class="card"><h3>Próximos pasos <button class="addb" data-act="tnew" aria-label="Nuevo paso">+</button></h3>${T.length?T.map(tRow).join(''):'<p class="hint">Sin pendientes. Toca + para agregar uno.</p>'}<button class="seeall" data-act="tab" data-t="tasks">Ver todas las tareas</button></div>`;
 }
 function vCob(){const L=evsByDate();
@@ -2497,7 +2511,8 @@ function vEnt(){const id=S.eev,e=id&&evOf(id);
   const P=pieces(e);
   return ptop(e.name,null)+chips+`<div class="card"><div class="deal"><span><b>${esc(dealTxt)}</b><small>${esc(D.org?'Para '+D.org:'Organizador sin registrar')}</small></span><button class="btn sm" data-act="dedit">${d.n?'Editar acuerdo':'Definir acuerdo'}</button></div>${dbar(d)}${note}
   <div class="stats3" style="margin:12px 0 10px"><div><b>${d.pend}</b><small>Por entregar</small></div><div><b>${d.sent.length}</b><small>Enviados</small></div><div><b>${d.rec.length}</b><small>Recibidos</small></div></div>
-  <div class="ebtns"><button class="btn pri" data-act="dprep">📦 Entregar videos</button><button class="btn pri" data-act="drep">📊 Reporte</button></div><button class="btn" style="width:100%;margin-bottom:14px" data-act="pgo" data-e="${esc(e.id)}">Ver cobertura</button></div>
+  <button class="btn pri" style="width:100%;margin-bottom:8px" data-act="plink">🔴 Link en vivo para el organizador</button><div class="ebtns"><button class="btn" data-act="dprep">📦 Entregar videos</button><button class="btn" data-act="drep">📊 Reporte</button></div><button class="btn" style="width:100%;margin-bottom:14px" data-act="pgo" data-e="${esc(e.id)}">Ver cobertura</button></div>
+  ${(()=>{const L=sugsAll().filter(x=>x.ev===e.id);return L.length?`<div class="card"><h3>📬 Buzón · ${L.length}</h3>${L.map(sRow).join('')}</div>`:''})()}
   <div class="card"><h3>Videos de la cobertura <small style="font:500 14px var(--fb);color:var(--mut)">${d.ready.length} listos</small></h3>${P.length?P.map(p=>pRow(p,true)).join(''):'<p class="hint">Esta cobertura todavía no tiene dinámicas ni videos.</p>'}</div>`}
 function vTasks(){const f=S.tf||'p',A=tasksAll(),L=A.filter(x=>f==='a'?true:f==='c'?x.done:!x.done).sort(tSort);
   return ptop('Próximos pasos',A.filter(x=>!x.done).length,'+ Nuevo paso','tnew')+`<div class="card"><div class="ptabs">${[['p','Pendientes'],['c','Completadas'],['a','Todas']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="tf" data-f="${k}">${l}<em>${k==='a'?A.length:A.filter(x=>k==='c'?x.done:!x.done).length}</em></button>`).join('')}</div>${L.length?L.map(tRow).join(''):'<p class="hint">Nada por aquí.</p>'}</div>`}
@@ -2506,7 +2521,7 @@ const PLAN={tit:5,cap:7,cra:10},PLANL={tit:'Titular',cap:'Capitán',cra:'Crack',
 
 function navTab(){const v=S.view;if(v==='inicio'||v==='tasks')return'inicio';if(v==='cob')return'cob';if(v==='cont')return'cont';if(v==='ent')return'ent';
   if(v==='home'||v==='item'||v==='sum'||v==='takes')return S.ev?'cob':'din';return'din'}
-function navSet(){const show=!!S.code&&S.booted&&!S.lock&&TOPV.includes(S.view);document.body.classList.toggle('hasnav',show);const n=$('#bnav');if(!n)return;const t=navTab();n.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function navSet(){const show=!!S.code&&S.booted&&!S.lock&&TOPV.includes(S.view);document.body.classList.toggle('hasnav',show);const n=$('#bnav');if(!n)return;const t=navTab();n.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const ib=n.querySelector('[data-t=inicio]');if(ib)ib.classList.toggle('dot',S.sugs.some(x=>x&&!x.read&&!x.del))}
 function bindPanel(){
   const q=$('#cq');if(q)q.addEventListener('input',()=>{S.cq=q.value;const l=$('#clist');if(l)l.innerHTML=contList().html});
 }
@@ -2531,6 +2546,17 @@ function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=s
   if(NT.sh)L.push(`🔁 ${kN(NT.sh)} veces compartido`);if(T.reach)L.push(`👥 ${kN(T.reach)} cuentas alcanzadas en Instagram`);L.push(`🎬 ${c.pub} videos publicados`);
   if(top&&(top.m||{}).views)L.push('',`🏆 El que más pegó: «${short(String(top.cap||'').split('\n')[0].replace(/#\S+/g,'').trim(),70)}» con ${kN(top.m.views)} vistas`+(top.link?'\n'+top.link:''));
   L.push('','Gracias por confiar en Pequeños Cracks EC⚽');return L.join('\n').replace(/<u>/g,' ').replace(/<\/u>/g,'')}
+const PORTAL='https://pequenoscracksec.github.io/dinamicas/portal.html';
+const saleTxt=iso=>{const d=new Date(iso);if(isNaN(d))return'';const t=todayISO(),di=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const h=d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'});return(di===t?'hoy':di===addDays(t,1)?'mañana':dShort(di))+' a las '+h};
+const sugsAll=()=>S.sugs.filter(x=>x&&!x.del).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+function sRow(x){const ev=evOf(x.ev);return`<button class="srow ${x.read?'':'nw'}" data-act="sug" data-id="${esc(x.id)}"><b>${esc(x.name||'Organizador')}${ev?' · '+esc(ev.name):''}</b><span>${esc(short(x.text||'',140))}</span><small>${esc(x.at?dLab(String(x.at).slice(0,10)):'')}</small></button>`}
+function portalUrl(e){return PORTAL+'#'+e.portal}
+function openLink(e){if(!e.portal){e.portal=(uid()+uid()).replace(/[^a-z0-9]/gi,'').slice(0,16);saveEv(e)}
+  const D=e.deal||{},u=portalUrl(e),msg=`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Te comparto el seguimiento en vivo de ${e.name}: ahí ves lo que ya publicamos, lo que estamos editando y lo que sale pronto. También tiene un buzón para que nos dejes ideas o pedidos.\n\n${u}`;
+  $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Link en vivo · ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 8px">El organizador ve lo publicado con sus vistas, lo que está en edición y lo que viene, y puede dejar sugerencias. No ve usuarios de los cracks, notas ni nada interno.</p>
+  <label class="fld"><span>Mensaje</span><textarea class="in msgbox" id="pmsg" style="min-height:150px">${esc(msg)}</textarea></label>
+  <div class="ebtns" style="margin-top:10px"><button class="btn" data-act="pcopy">📋 Copiar</button><button class="btn" data-act="pwa">WhatsApp</button></div>
+  <a class="btn" style="width:100%" href="${esc(u)}" target="_blank" rel="noopener">👀 Verlo como el organizador</a></div></div>`}
 function prepMsg(e,sel){const D=e.deal||{},P=pieces(e).filter(p=>sel.has(p.k));
   const lines=P.map((p,i)=>{const L=[`${i+1}. ${p.title}`];if(p.dr)L.push(p.dr);if(p.post&&p.post.link)L.push('Instagram: '+p.post.link);return L.join('\n')});
   return`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Te comparto los videos de ${e.name}:\n\n${lines.join('\n\n')}\n\nCualquier cosa me avisas. Gracias por confiar en Pequeños Cracks EC⚽`}
@@ -2576,10 +2602,16 @@ function pAct(a,t){
       cur.title=title;cur.owner=(($('#tko')||{}).value||'').trim();cur.date=($('#tkd')||{}).value||'';cur.ev=($('#tke')||{}).value||'';saveK('k',cur);closeSheet();render();return true}
     case'tdel':{const x=S.tasks.find(y=>y.id===t.dataset.id);if(x&&confirmTap('tdel'+x.id,'Toca «Eliminar» otra vez para borrarlo')){S.tasks=S.tasks.filter(y=>y!==x);delDoc('k',x.id);closeSheet();render()}return true}
     case'tf':S.tf=t.dataset.f;render();return true;
+    case'plink':{const e=evOf(S.eev);if(e)openLink(e);return true}
+    case'sug':{const x=S.sugs.find(y=>y.id===t.dataset.id);if(!x)return true;if(!x.read){x.read=true;saveK('s',x)}const ev=evOf(x.ev);
+      $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${esc(x.name||'Organizador')}</h3><p class="hint" style="text-align:left;margin:0 0 8px">${esc(ev?ev.name:'')}${x.at?' · '+esc(new Date(x.at).toLocaleString('es-EC',{weekday:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):''}</p><p style="font:500 17px/1.45 var(--fb);white-space:pre-wrap;margin:0 0 14px">${esc(x.text||'')}</p>
+      <div class="brow"><button class="btn" data-act="sug2task" data-id="${esc(x.id)}">➕ Pasar a próximos pasos</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`;render();return true}
+    case'sug2task':{const x=S.sugs.find(y=>y.id===t.dataset.id);if(!x)return true;const n={id:'k'+uid(),title:short((x.name?x.name+': ':'')+(x.text||''),90),owner:(S.me&&S.me.name)||'',date:todayISO(),ev:x.ev||'',done:false,pos:S.tasks.length};S.tasks.push(n);saveK('k',n);closeSheet();render();toast('Agregado a próximos pasos');return true}
+    case'sugall':{$('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Buzón de organizadores</h3>${sugsAll().map(sRow).join('')||'<p class="hint">Vacío.</p>'}</div></div>`;return true}
     case'drep':{const e=evOf(S.eev);if(!e)return true;$('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Reporte · ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 6px">Con los números de hoy. Revísalo antes de mandarlo.</p><label class="fld"><span>Mensaje</span><textarea class="in msgbox" id="pmsg">${esc(repMsg(e))}</textarea></label><div class="ebtns" style="margin-top:10px"><button class="btn" data-act="pcopy">📋 Copiar</button><button class="btn" data-act="pwa">WhatsApp</button></div><button class="btn" style="width:100%" data-act="sum2" data-e="${esc(e.id)}">Ver resumen completo</button></div></div>`;return true}
     case'sum2':{$('#ov').innerHTML='';S.ev=t.dataset.e;S.uiSaved=true;saveUI();S.view='sum';render();scrollTo(0,0);return true}
-    case'evclose':{const e=evOf(S.ev);if(!e)return true;const L=pieces(e).filter(p=>p.st!=='pub');
-      $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Cerrar ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 10px">Deja de salir en pendientes, por publicar y por entregar. ${L.length?`Los ${L.length} videos que no se publicaron pasan a <b>Reserva</b> (en Contenidos), por si algún día los sacas. Desmarca los que ya no quieres guardar.`:'Todos sus videos ya están publicados.'}</p>
+    case'evclose':{const e=evOf(S.ev);if(!e)return true;const L=pieces(e).filter(p=>p.st==='grab'||p.st==='ed');
+      $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Cerrar ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 10px">Deja de salir en pendientes, por publicar y por entregar. Lo que no se grabó se descarta. ${L.length?`Los ${L.length} videos grabados que no se publicaron pasan a <b>Reserva</b> (en Contenidos), por si algún día los sacas. Desmarca los que ya no quieres guardar.`:'No quedan videos grabados sin publicar.'}</p>
       ${L.map(p=>`<label class="mrow"><input type="checkbox" data-resk="${esc(p.k)}" ${e.disc&&e.disc[p.k]?'':'checked'}><span>${esc(p.title)}<small>${esc(STL[p.st])}</small></span></label>`).join('')}
       <button class="btn pri" style="width:100%;margin-top:12px" data-act="evclose2">Cerrar cobertura</button></div></div>`;return true}
     case'evclose2':{const e=evOf(S.ev);if(!e)return true;const d={};document.querySelectorAll('[data-resk]').forEach(i=>{if(!i.checked)d[i.dataset.resk]=1});e.disc=d;e.closed=todayISO();saveEv(e);closeSheet();S.view='cob';render();scrollTo(0,0);toast('Cobertura cerrada');return true}
