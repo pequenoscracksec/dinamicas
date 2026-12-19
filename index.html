@@ -2645,7 +2645,7 @@ function pAct(a,t){
 function pChange(t){
   if(t.id==='cev'){S.cev=t.value;const l=$('#clist');if(l)l.innerHTML=contList().html;return true}
   if(t.dataset.psale){const e=evOf(t.dataset.e);if(e){e.sale=Object.assign({},e.sale);if(t.value)e.sale[t.dataset.psale]=fromLocalDT(t.value);else delete e.sale[t.dataset.psale];saveEv(e);softRender()}return true}
-  if(t.dataset.slug){const e=evOf(t.dataset.e);if(e){const v=slugify(t.value);if(v.length<3){toast('Muy corto');return true}if(S.evs.some(x=>x!==e&&x.slug===v)){toast('Ese nombre ya lo usa otra cobertura');return true}e.slug=v;saveEv(e);openLink(e)}return true}
+  if(t.dataset.slug){const e=evOf(t.dataset.e);if(e){const v=slugify(t.value);if(v.length<3||v==='dinamicas'){toast(v.length<3?'Muy corto':'Ese nombre no se puede');return true}if(S.evs.some(x=>x!==e&&x.slug===v)){toast('Ese nombre ya lo usa otra cobertura');return true}e.slug=v;saveEv(e);openLink(e)}return true}
   if(t.dataset.pdr){const e=evOf(t.dataset.e);if(e){const v=t.value.trim();e.dr=Object.assign({},e.dr);if(v)e.dr[t.dataset.pdr]=v;else delete e.dr[t.dataset.pdr];saveEv(e);softRender()}return true}
   if(t.dataset.pint){const e=evOf(t.dataset.e);if(e){e.dint=Object.assign({},e.dint);if(t.checked)e.dint[t.dataset.pint]=1;else delete e.dint[t.dataset.pint];saveEv(e);softRender()}return true}
   if(t.dataset.psel){if(!S.psel)S.psel=new Set();if(t.checked)S.psel.add(t.dataset.psel);else S.psel.delete(t.dataset.psel);const e=evOf(S.eev),m=$('#pmsg');if(e&&m)m.value=prepMsg(e,S.psel);return true}

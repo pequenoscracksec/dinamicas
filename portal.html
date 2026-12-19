@@ -36,7 +36,7 @@ html,body{margin:0;background:var(--bg);color:var(--navy);font:500 16px/1.4 var(
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ln);text-decoration:none;color:inherit}
 .row:last-child{border-bottom:0}
 .row a.tx{text-decoration:none;color:inherit}
-.dl{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--navy);color:#fff;text-decoration:none;font-size:18px}
+.dl{flex:none;min-height:38px;padding:6px 12px;border-radius:12px;background:var(--navy);color:#fff;font:700 13px/1.1 var(--fh);white-space:nowrap}.dl.ok{background:#16A34A}
 .top{border:1.5px solid #9BE3B5;background:linear-gradient(180deg,#F1FBF4,#fff)}.top .big{font:800 30px/1 var(--fh);margin:4px 0}
 .cta{text-align:center;padding:16px}.cta p{margin:4px 0 12px;color:var(--mut)}
 .p-t{background:rgba(9,39,71,.07);color:var(--mut)}
@@ -89,11 +89,11 @@ function draw(){
   
   $('#m').innerHTML=`<section class="ev"><h1>${esc(d.emoji?d.emoji+' ':'')}${esc(d.name)}</h1><p>${esc(d.info||rangeTxt(d.from,d.to))}</p>
   <div class="st"><div><b>${fN(t.views)}</b><small>vistas${nets.length>1?' en '+nets.length+' redes':' en Instagram'}</small></div><div><b>${c.pub||0}</b><small>publicados</small></div><div><b>${fN(t.shares)}</b><small>veces compartido</small></div></div></section>
-  ${d.closed&&d.top?`<section class="card top"><h2>🏆 El que más pegó</h2><p class="big">${fN(d.top.views)} vistas</p><div class="row"><span class="ic">▶️</span><a class="tx" href="${esc(d.top.link)}" target="_blank" rel="noopener"><b>${esc(d.top.cap||'Publicación')}</b><small>${esc(dia(d.top.ts))}${d.top.shares?' · compartido '+fN(d.top.shares)+' veces':''}</small></a>${d.top.dl?`<a class="dl" href="${esc(d.top.dl)}" target="_blank" rel="noopener">⬇️</a>`:''}</div></section>
+  ${d.closed&&d.top?`<section class="card top"><h2>🏆 El que más pegó</h2><p class="big">${fN(d.top.views)} vistas</p><div class="row"><span class="ic">▶️</span><a class="tx" href="${esc(d.top.link)}" target="_blank" rel="noopener"><b>${esc(d.top.cap||'Publicación')}</b><small>${esc(dia(d.top.ts))}${d.top.shares?' · compartido '+fN(d.top.shares)+' veces':''}</small></a>${d.top.dl?dlb(d.top.dl,d.top.cap):''}</div></section>
   <section class="card cta"><h2>¿Repetimos en tu próximo torneo?</h2><p>Toca y te escribimos para armarlo juntos.</p><button id="nxt">🏆 Quiero el siguiente torneo</button><p class="msg" id="nms"></p></section>`:''}
   ${d.closed?'':`<div class="pipe"><div style="--c:#FFCB50"><b>${c.grab||0}</b><small>En edición</small></div><div style="--c:#37C7F6"><b>${c.ed||0}</b><small>Listos para salir</small></div><div style="--c:#22C55E"><b>${c.pub||0}</b><small>Publicados</small></div></div>`}
-  <section class="card"><h2>${d.closed?'Lo que publicamos':'Ya publicado'}</h2>${nets.length>1?`<p class="sub">${esc(nets.join(' · '))}</p>`:''}${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?`<a class="dl" href="${esc(p.dl)}" target="_blank" rel="noopener" aria-label="Descargar video">⬇️</a>`:''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
-  ${next.length?`<section class="card"><h2>${d.closed?'Material extra':'Lo que viene'}</h2>${next.map(x=>`<div class="row"><span class="ic">${x.st==='ed'?'🎬':x.st==='grab'?'✂️':'📅'}</span><span class="tx"><b>${esc(x.title)}</b><small>${x.sale?esc(sale(x.sale)):x.st==='ed'?'Editado, por publicar':'Grabado, lo estamos editando'}</small></span>${x.dl?`<a class="dl" href="${esc(x.dl)}" target="_blank" rel="noopener" aria-label="Descargar video">⬇️</a>`:`<span class="pill ${x.st==='ed'?'p-e':x.st==='grab'?'p-g':'p-t'}">${x.st==='ed'?'Listo':x.st==='grab'?'En edición':'Por grabar'}</span>`}</div>`).join('')}</section>`:''}
+  <section class="card"><h2>${d.closed?'Lo que publicamos':'Ya publicado'}</h2>${nets.length>1?`<p class="sub">${esc(nets.join(' · '))}</p>`:''}${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?dlb(p.dl,p.cap):''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
+  ${next.length?`<section class="card"><h2>${d.closed?'Material extra':'Lo que viene'}</h2>${next.map(x=>`<div class="row"><span class="ic">${x.st==='ed'?'🎬':x.st==='grab'?'✂️':'📅'}</span><span class="tx"><b>${esc(x.title)}</b><small>${x.sale?esc(sale(x.sale)):x.st==='ed'?'Editado, por publicar':'Grabado, lo estamos editando'}</small></span>${x.dl?dlb(x.dl,x.title):`<span class="pill ${x.st==='ed'?'p-e':x.st==='grab'?'p-g':'p-t'}">${x.st==='ed'?'Listo':x.st==='grab'?'En edición':'Por grabar'}</span>`}</div>`).join('')}</section>`:''}
   <section class="card"><h2>Buzón de ideas</h2><p class="sub">¿Una idea, un pedido o un momento que no nos podemos perder? Déjalo aquí y nos llega directo.</p>
   <div class="f"><input id="nm" placeholder="Tu nombre" maxlength="60" autocomplete="name"><textarea id="tx" placeholder="Escribe tu idea o pedido" maxlength="1500"></textarea><button id="snd">Enviar</button><p class="msg" id="ms"></p></div>
   ${(d.sugs||[]).length?`<div style="padding-bottom:8px">${d.sugs.map(s=>`<div class="sg"><b>${esc(s.name||'Organizador')}</b> <small>· ${esc(dia(s.at))} ${esc(hora(s.at))}</small><p>${esc(s.text)}</p></div>`).join('')}</div>`:''}</section>
@@ -103,10 +103,25 @@ function draw(){
 }
 async function load(){
   if(!T&&!SL){$('#m').innerHTML='<p class="empty">Este link no está completo. Pídenos el link otra vez.</p>';return}
-  if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(document.querySelector('.dl[disabled],.dl.ok'))return;
   try{const r=await fetch(API+'?'+Q,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'');D=j;const tx=$('#tx')&&$('#tx').value;draw();if(tx)$('#tx').value=tx}
   catch(e){if(!D)$('#m').innerHTML='<p class="empty">No pudimos abrir el seguimiento. Revisa tu conexión o pídenos el link otra vez.</p>'}
 }
+const dlb=(k,n)=>`<button class="dl" data-dk="${esc(k)}" data-n="${esc(String(n||'video').slice(0,50))}">⬇️ Descargar</button>`;
+const blobs={};
+async function dlVideo(b){const k=b.dataset.dk,n=b.dataset.n;
+  if(blobs[k]){saveBlob(blobs[k],b);return}
+  if(b.disabled)return;b.disabled=true;b.textContent='Bajando…';
+  try{const r=await fetch(API+'?'+Q+'&dl='+encodeURIComponent(k)+'&n='+encodeURIComponent(n));if(!r.ok){let m='No se pudo bajar';try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
+    const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;b.textContent=tot?Math.round(got/tot*100)+'%':(got/1048576).toFixed(0)+' MB'}
+    const f=new File(parts,(n||'video').replace(/[^\w\s-]/g,'').trim().slice(0,40).replace(/\s+/g,'-')+'.mp4',{type:'video/mp4'});blobs[k]=f;
+    b.disabled=false;b.classList.add('ok');b.textContent=navigator.canShare&&navigator.canShare({files:[f]})?'📲 Guardar':'💾 Guardar';
+  }catch(e){b.disabled=false;b.textContent='⬇️ Descargar';alert(e.message||'No se pudo bajar el video')}}
+async function saveBlob(f,b){
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});b.textContent='✓ Listo';return}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);b.textContent='✓ Listo'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(b){e.preventDefault();dlVideo(b)}});
 async function nextT(){const b=$('#nxt'),m=$('#nms');b.disabled=true;try{const name=(($('#nm')||{}).value||'').trim();const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:T,s:SL,name,kind:'next',text:'Quiero que cubran nuestro siguiente torneo 🏆'})});if(!r.ok)throw 0;m.className='msg ok';m.textContent='¡Listo! Te escribimos muy pronto 🩵';b.textContent='✓ Enviado'}catch(e){b.disabled=false;m.className='msg er';m.textContent='No se pudo enviar. Escríbenos al WhatsApp.'}}
 async function send(){
   if(sending)return;const name=$('#nm').value.trim(),text=$('#tx').value.trim(),ms=$('#ms');
