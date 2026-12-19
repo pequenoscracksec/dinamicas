@@ -235,6 +235,7 @@ body.hasnav .bnav{display:flex}
 .mrow small{display:block;color:var(--mut);font-weight:500}
 .mrow .nol{color:#C42330}
 .pill.res{background:#ECE8FF;color:#6D4FE0}
+.capl .una{flex-basis:100%;color:#FFCB50;font-weight:700}
 .fld>span{font-family:var(--fb)}
 </style>
 <main id="app" class="wrap"><p style="padding:20px 0">Cargando el banco…</p></main>
@@ -1338,12 +1339,13 @@ function evRow(e,G,i){
   return`<div class="evr s-${lo}" data-gi="${i}" role="button" tabindex="0" data-act="item" data-k="${esc(gKey(G))}"><span class="tile">${ico}<i>${i+1}</i></span><span class="evt"><b>${esc(title)}</b><span class="em2"><span class="sp ${lo}">${esc(pill)}</span><small>${esc(sub)}</small></span></span>${rt?`<span class="rt">${rt}</span>`:''}</div>`;
 }
 function stCount(e){const G=evGroups(e),c={todo:0,grab:0,ed:0,pub:0};G.forEach(g=>gKeys(g).forEach(k=>c[stOf(e,k)]++));return c}
+function unas(e){const L=new Set(Object.values(e.lk||{}));return igPosts(e).filter(p=>!L.has(p.id)).length}
 function capsule(e){
   const P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=stCount(e),seg=x=>c[x]?`<i class="s-${x}" style="flex:${c[x]}"></i>`:'',ok=P.length||NT.has;
   return`<button class="cap" data-act="sum"><span class="capk"><span class="ci">${icoOf(e,'🏆')}</span>Resumen del torneo<b>›</b></span>
   <span class="capn"><span><b>${ok?kN(NT.v):'—'}</b><small>${NT.has?`vistas en ${NT.cnt} redes`:'vistas en Instagram'}</small></span><span><b>${ok?kN(NT.sh):'—'}</b><small>compartidos</small></span><span><b>${P.length||'—'}</b><small>publicaciones</small></span></span>
   <span class="pipe">${seg('pub')}${seg('ed')}${seg('grab')}${seg('todo')}</span>
-  <span class="capl"><span><i class="s-pub"></i>${c.pub} publicados</span><span><i class="s-ed"></i>${c.ed} editados</span><span><i class="s-grab"></i>${c.grab} por editar</span><span><i class="s-todo"></i>${c.todo} por grabar</span></span></button>`;
+  <span class="capl">${unas(e)?`<span class="una">⚠️ ${unas(e)} ${unas(e)===1?'publicación sin dinámica: tócala en Publicados para asignarla':'publicaciones sin dinámica'}</span>`:''}<span><i class="s-pub"></i>${c.pub} publicados</span><span><i class="s-ed"></i>${c.ed} editados</span><span><i class="s-grab"></i>${c.grab} por editar</span><span><i class="s-todo"></i>${c.todo} por grabar</span></span></button>`;
 }
 const EMPTY={todo:'Nada por grabar. Todo está grabado 🙌',rec:'Todavía no hay nada grabado.',grab:'Nada por editar.',ed:'No hay videos editados esperando publicarse.',pub:'Todavía no hay nada publicado.'};
 function vEvent(e){
@@ -2495,7 +2497,7 @@ function vEnt(){const id=S.eev,e=id&&evOf(id);
   const P=pieces(e);
   return ptop(e.name,null)+chips+`<div class="card"><div class="deal"><span><b>${esc(dealTxt)}</b><small>${esc(D.org?'Para '+D.org:'Organizador sin registrar')}</small></span><button class="btn sm" data-act="dedit">${d.n?'Editar acuerdo':'Definir acuerdo'}</button></div>${dbar(d)}${note}
   <div class="stats3" style="margin:12px 0 10px"><div><b>${d.pend}</b><small>Por entregar</small></div><div><b>${d.sent.length}</b><small>Enviados</small></div><div><b>${d.rec.length}</b><small>Recibidos</small></div></div>
-  <div class="ebtns"><button class="btn pri" data-act="dprep">Preparar entrega</button><button class="btn" data-act="pgo" data-e="${esc(e.id)}">Ver cobertura</button></div></div>
+  <div class="ebtns"><button class="btn pri" data-act="dprep">📦 Entregar videos</button><button class="btn pri" data-act="drep">📊 Reporte</button></div><button class="btn" style="width:100%;margin-bottom:14px" data-act="pgo" data-e="${esc(e.id)}">Ver cobertura</button></div>
   <div class="card"><h3>Videos de la cobertura <small style="font:500 14px var(--fb);color:var(--mut)">${d.ready.length} listos</small></h3>${P.length?P.map(p=>pRow(p,true)).join(''):'<p class="hint">Esta cobertura todavía no tiene dinámicas ni videos.</p>'}</div>`}
 function vTasks(){const f=S.tf||'p',A=tasksAll(),L=A.filter(x=>f==='a'?true:f==='c'?x.done:!x.done).sort(tSort);
   return ptop('Próximos pasos',A.filter(x=>!x.done).length,'+ Nuevo paso','tnew')+`<div class="card"><div class="ptabs">${[['p','Pendientes'],['c','Completadas'],['a','Todas']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="tf" data-f="${k}">${l}<em>${k==='a'?A.length:A.filter(x=>k==='c'?x.done:!x.done).length}</em></button>`).join('')}</div>${L.length?L.map(tRow).join(''):'<p class="hint">Nada por aquí.</p>'}</div>`}
@@ -2522,6 +2524,13 @@ function openPiece(e,k){const p=pieces(e).find(x=>x.k===k);if(!p)return;
   <label class="fld"><span>Enlace del video final (Drive)</span><input class="in" data-pdr="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.dr)}" placeholder="https://drive.google.com/…" inputmode="url" autocapitalize="off" autocomplete="off"></label>
   <label class="tlvm" style="margin-top:8px"><input type="checkbox" data-pint="${esc(k)}" data-e="${esc(e.id)}" ${p.int?'checked':''}> Solo para PCEC · no cuenta en el acuerdo</label>
   <div class="brow" style="margin-top:12px"><button class="btn" data-act="pit" data-e="${esc(e.id)}" data-k="${esc(gKey(p.G))}">Abrir dinámica</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`}
+function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=stCount(e);
+  const nets=[];if(T.views)nets.push('Instagram '+kN(T.views));NETS.forEach(([k,l])=>{const v=+((NT.N[k]||{}).v)||0;if(v)nets.push(l+' '+kN(v))});
+  const top=P.slice().sort((a,b)=>(+((b.m||{}).views)||0)-(+((a.m||{}).views)||0))[0];
+  const L=[`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Así le fue a ${e.name} en redes:`,'',`▶️ ${kN(NT.v)} vistas${nets.length>1?' ('+nets.join(' · ')+')':''}`];
+  if(NT.sh)L.push(`🔁 ${kN(NT.sh)} veces compartido`);if(T.reach)L.push(`👥 ${kN(T.reach)} cuentas alcanzadas en Instagram`);L.push(`🎬 ${c.pub} videos publicados`);
+  if(top&&(top.m||{}).views)L.push('',`🏆 El que más pegó: «${short(String(top.cap||'').split('\n')[0].replace(/#\S+/g,'').trim(),70)}» con ${kN(top.m.views)} vistas`+(top.link?'\n'+top.link:''));
+  L.push('','Gracias por confiar en Pequeños Cracks EC⚽');return L.join('\n').replace(/<u>/g,' ').replace(/<\/u>/g,'')}
 function prepMsg(e,sel){const D=e.deal||{},P=pieces(e).filter(p=>sel.has(p.k));
   const lines=P.map((p,i)=>{const L=[`${i+1}. ${p.title}`];if(p.dr)L.push(p.dr);if(p.post&&p.post.link)L.push('Instagram: '+p.post.link);return L.join('\n')});
   return`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Te comparto los videos de ${e.name}:\n\n${lines.join('\n\n')}\n\nCualquier cosa me avisas. Gracias por confiar en Pequeños Cracks EC⚽`}
@@ -2567,6 +2576,8 @@ function pAct(a,t){
       cur.title=title;cur.owner=(($('#tko')||{}).value||'').trim();cur.date=($('#tkd')||{}).value||'';cur.ev=($('#tke')||{}).value||'';saveK('k',cur);closeSheet();render();return true}
     case'tdel':{const x=S.tasks.find(y=>y.id===t.dataset.id);if(x&&confirmTap('tdel'+x.id,'Toca «Eliminar» otra vez para borrarlo')){S.tasks=S.tasks.filter(y=>y!==x);delDoc('k',x.id);closeSheet();render()}return true}
     case'tf':S.tf=t.dataset.f;render();return true;
+    case'drep':{const e=evOf(S.eev);if(!e)return true;$('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Reporte · ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 6px">Con los números de hoy. Revísalo antes de mandarlo.</p><label class="fld"><span>Mensaje</span><textarea class="in msgbox" id="pmsg">${esc(repMsg(e))}</textarea></label><div class="ebtns" style="margin-top:10px"><button class="btn" data-act="pcopy">📋 Copiar</button><button class="btn" data-act="pwa">WhatsApp</button></div><button class="btn" style="width:100%" data-act="sum2" data-e="${esc(e.id)}">Ver resumen completo</button></div></div>`;return true}
+    case'sum2':{$('#ov').innerHTML='';S.ev=t.dataset.e;S.uiSaved=true;saveUI();S.view='sum';render();scrollTo(0,0);return true}
     case'evclose':{const e=evOf(S.ev);if(!e)return true;const L=pieces(e).filter(p=>p.st!=='pub');
       $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Cerrar ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 10px">Deja de salir en pendientes, por publicar y por entregar. ${L.length?`Los ${L.length} videos que no se publicaron pasan a <b>Reserva</b> (en Contenidos), por si algún día los sacas. Desmarca los que ya no quieres guardar.`:'Todos sus videos ya están publicados.'}</p>
       ${L.map(p=>`<label class="mrow"><input type="checkbox" data-resk="${esc(p.k)}" ${e.disc&&e.disc[p.k]?'':'checked'}><span>${esc(p.title)}<small>${esc(STL[p.st])}</small></span></label>`).join('')}
