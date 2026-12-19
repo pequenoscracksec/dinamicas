@@ -243,6 +243,8 @@ body.hasnav .bnav{display:flex}
 .blk.who{border:1.5px solid rgba(30,155,215,.35)}
 .wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(9,39,71,.08)}.wrow:last-child{border-bottom:0}
 .wrow b{display:block;font:700 16px/1.2 var(--fh)}.wrow small{font:500 13px var(--fb);color:var(--mut)}
+.sald{display:grid;place-items:center;align-content:center;gap:0;background:#FFF1CC!important;color:#7a5600}.sald b{font:700 11px/1 var(--fb);text-transform:uppercase}.sald i{font:800 21px/1 var(--fh);font-style:normal}
+.trow .tt small.late,.prow small.late{color:#C42330}
 .howd summary{cursor:pointer;font:700 16px var(--fh);color:#1E86C0;list-style:none}.howd summary::-webkit-details-marker{display:none}.howd summary::after{content:" ›"}.howd[open] summary{margin-bottom:8px}
 .capl .una{flex-basis:100%;color:#FFCB50;font-weight:700}
 .fld>span{font-family:var(--fb)}
@@ -1469,6 +1471,7 @@ function openMenu(){
   ${S.lock?`<button class="mi" data-act="unlock"><span class="evi">🔓</span><span><span class="mt">Salir del modo cancha</span><small>Toca dos veces para poder editar</small></span></button>`:`
   ${e?`<button class="mi" data-act="lock"><span class="evi">🔒</span><span><span class="mt">Modo cancha</span><small>En este celular solo se graba y se cuenta</small></span></button><button class="mi" data-act="editev"><span class="evi">✏️</span><span><span class="mt">Editar evento</span><small>Nombre, icono y fechas</small></span></button>${e.closed?`<button class="mi" data-act="evopen"><span class="evi">🔓</span><span><span class="mt">Reabrir cobertura</span><small>Vuelve a salir en pendientes</small></span></button>`:`<button class="mi" data-act="evclose"><span class="evi">🏁</span><span><span class="mt">Cerrar cobertura</span><small>Ya no se graba ni se edita; lo que falta pasa a Reserva</small></span></button>`}`:''}
   ${adm?`<button class="mi" data-act="team"><span class="evi">👥</span><span><span class="mt">Equipo</span><small>Quién entró y qué cambió</small></span></button>`:''}
+  ${'PushManager' in window&&'serviceWorker' in navigator?`<button class="mi" data-act="pushon"><span class="evi">🔔</span><span><span class="mt">${Notification.permission==='granted'?'Avisos activados':'Activar avisos al celular'}</span><small>Te llega cuando un organizador escribe en el buzón</small></span></button>`:(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?`<div class="mi"><span class="evi">🔔</span><span><span class="mt">Avisos al celular</span><small>Primero agrega la app a inicio desde Safari</small></span></div>`:'')}
   ${instEv?`<button class="mi" data-act="install"><span class="evi">⬇️</span><span><span class="mt">Instalar la app</span></span></button>`:''}`}</div></div></div>`;
 }
 function openAddMenu(){
@@ -2451,7 +2454,7 @@ function pieces(e){const out=[];if(!e)return out;evGroups(e).forEach(G=>gKeys(G)
   else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;kind='Encuesta'}
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';kind='Video'}
   const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&(st==='todo'||(st!=='pub'&&e.disc&&e.disc[k])))return;
-  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:G.t==='v'&&G.it.sale||'',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
+  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:(e.sale&&e.sale[k])||(G.t==='v'&&G.it.sale)||'',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
 function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
   const pend=e.closed?0:Math.max(0,Math.max(n,ready.length)-sent.length);
   return{P,ready,sent,rec,n,pend,sinf:Math.max(0,n-P.length),due:D.due||'',late:!!(D.due&&D.due<todayISO()&&pend>0)}}
@@ -2459,7 +2462,7 @@ const DLL={'':'Por entregar',env:'Enviado',rec:'Recibido'},DLC={'':'pe',env:'env
 const dbar=d=>{const T=Math.max(d.n,d.ready.length,d.sent.length,1);return`<span class="dbar"><i class="a" style="width:${d.rec.length/T*100}%"></i><i class="b" style="width:${(d.sent.length-d.rec.length)/T*100}%"></i></span>`};
 const ptop=(t,n,btn,act)=>`<div class="ptop"><h1>${esc(t)}${n!=null?`<em>${n}</em>`:''}</h1>${btn?`<button class="btn pri" data-act="${act}">${esc(btn)}</button>`:''}</div>`;
 function pRow(p,ent){if(p.res&&!ent)return`<button class="prow" data-act="resp" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(STL[p.st])} · ${esc(p.e.name)}</small></span><span class="pill res">Reserva</span></button>`;const rdy=p.st==='ed'||p.st==='pub'||p.dl;const pill=ent?(p.int?'<span class="pill int">Solo PCEC</span>':rdy?`<span class="pill ${DLC[p.dl]}">${DLL[p.dl]}</span>`:'<span class="pill sd">Aún no</span>'):`<span class="sp ${p.st}">${p.st==='pub'&&p.views?'▶ '+fmtN(p.views):esc(STL[p.st])}</span>`;
-  return`<button class="prow" data-act="${ent?'dpc':'pit'}" data-e="${esc(p.e.id)}" data-k="${esc(ent?p.k:gKey(p.G))}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${ent?esc(STL[p.st])+(p.dr?' · con enlace':''):(p.sale&&p.st==='ed'?'Sale '+esc(saleTxt(p.sale)):esc(p.kind))+' · '+esc(p.e.name)}</small></span>${pill}</button>`}
+  return`<button class="prow" data-act="${ent?'dpc':'pit'}" data-e="${esc(p.e.id)}" data-k="${esc(ent?p.k:gKey(p.G))}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${ent?esc(STL[p.st])+(p.dr?' · con enlace':''):(p.sale&&p.st!=='pub'?'Sale '+esc(saleTxt(p.sale)):esc(p.kind))+' · '+esc(p.e.name)}</small></span>${pill}</button>`}
 
 /* ---------- tareas (próximos pasos) ---------- */
 const tasksAll=()=>S.tasks.filter(x=>x&&!x.del);
@@ -2487,7 +2490,9 @@ function vInicio(){
   const rec=all.filter(p=>cur.has(p.e.id)||p.st!=='todo').sort((a,b)=>rank[a.st]-rank[b.st]).slice(0,4);
   const T=tasksAll().filter(x=>!x.done).sort(tSort).slice(0,5);
   const SG=sugsAll().filter(x=>!x.read);
-  return hero+(SG.length?`<div class="card sugc"><h3>📬 Buzón de organizadores <span class="pill late">${SG.length} nueva${SG.length>1?'s':''}</span></h3>${SG.slice(0,3).map(sRow).join('')}<button class="seeall" data-act="sugall">Ver todo el buzón</button></div>`:'')+kp+`<div class="card"><h3>Contenidos recientes <button data-act="tab" data-t="cont">Ver todos</button></h3>${rec.length?rec.map(p=>pRow(p)).join(''):'<p class="hint">Cuando metas dinámicas a una cobertura aparecen aquí.</p>'}</div>
+  const t0=todayISO(),t7=addDays(t0,7),SAL=S.evs.filter(x=>!x.closed).flatMap(pieces).filter(p=>p.sale&&p.st!=='pub'&&p.sale.slice(0,10)<=t7).sort((a,b)=>a.sale<b.sale?-1:1);
+  const salCard=SAL.length?`<div class="card"><h3>📅 Salidas de la semana</h3>${SAL.map(p=>{const d=new Date(p.sale),late=d<new Date();return`<button class="prow" data-act="dpc" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth sald"><b>${esc(d.toLocaleDateString('es-EC',{weekday:'short'}).replace('.',''))}</b><i>${d.getDate()}</i></span><span class="pt"><b>${esc(p.title)}</b><small class="${late?'late':''}">${esc(d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'}))} · ${esc(p.e.name)}${late?' · ¡atrasado!':''}</small></span><span class="sp ${p.st}">${esc(STL[p.st])}</span></button>`}).join('')}</div>`:'';
+  return hero+(SG.length?`<div class="card sugc"><h3>📬 Buzón de organizadores <span class="pill late">${SG.length} nueva${SG.length>1?'s':''}</span></h3>${SG.slice(0,3).map(sRow).join('')}<button class="seeall" data-act="sugall">Ver todo el buzón</button></div>`:'')+kp+salCard+`<div class="card"><h3>Contenidos recientes <button data-act="tab" data-t="cont">Ver todos</button></h3>${rec.length?rec.map(p=>pRow(p)).join(''):'<p class="hint">Cuando metas dinámicas a una cobertura aparecen aquí.</p>'}</div>
   <div class="card"><h3>Próximos pasos <button class="addb" data-act="tnew" aria-label="Nuevo paso">+</button></h3>${T.length?T.map(tRow).join(''):'<p class="hint">Sin pendientes. Toca + para agregar uno.</p>'}<button class="seeall" data-act="tab" data-t="tasks">Ver todas las tareas</button></div>`;
 }
 function vCob(){const L=evsByDate();
@@ -2536,7 +2541,8 @@ function openDeal(e){const D=e.deal||{};S.ddraft=Object.assign({plan:'',n:'',due
 function openPiece(e,k){const p=pieces(e).find(x=>x.k===k);if(!p)return;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${esc(p.title)}</h3><p class="hint" style="text-align:left;margin:0 0 6px">${esc(p.kind)} · ${esc(STL[p.st])}${p.post&&p.post.link?' · publicado en Instagram':''}</p>
   <div class="fld"><span>Entrega</span><div class="seg">${[['','Por entregar'],['env','Enviado'],['rec','Recibido']].map(([s2,l])=>`<button class="btn ${p.dl===s2?'on':''}" data-act="dset" data-e="${esc(e.id)}" data-k="${esc(k)}" data-s="${s2}">${l}</button>`).join('')}</div></div>
-  <label class="fld"><span>Enlace del video final (Drive)</span><input class="in" data-pdr="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.dr)}" placeholder="https://drive.google.com/…" inputmode="url" autocapitalize="off" autocomplete="off"></label>
+  <label class="fld"><span>Sale (fecha y hora de publicación)</span><input class="in" type="datetime-local" data-psale="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.sale?toLocalDT(p.sale):'')}"></label>
+  <label class="fld"><span>Enlace del video final (Drive) · el organizador lo descarga desde su link</span><input class="in" data-pdr="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.dr)}" placeholder="https://drive.google.com/…" inputmode="url" autocapitalize="off" autocomplete="off"></label>
   <label class="tlvm" style="margin-top:8px"><input type="checkbox" data-pint="${esc(k)}" data-e="${esc(e.id)}" ${p.int?'checked':''}> Solo para PCEC · no cuenta en el acuerdo</label>
   <div class="brow" style="margin-top:12px"><button class="btn" data-act="pit" data-e="${esc(e.id)}" data-k="${esc(gKey(p.G))}">Abrir dinámica</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`}
 function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=stCount(e);
@@ -2546,14 +2552,27 @@ function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=s
   if(NT.sh)L.push(`🔁 ${kN(NT.sh)} veces compartido`);if(T.reach)L.push(`👥 ${kN(T.reach)} cuentas alcanzadas en Instagram`);L.push(`🎬 ${c.pub} videos publicados`);
   if(top&&(top.m||{}).views)L.push('',`🏆 El que más pegó: «${short(String(top.cap||'').split('\n')[0].replace(/#\S+/g,'').trim(),70)}» con ${kN(top.m.views)} vistas`+(top.link?'\n'+top.link:''));
   L.push('','Gracias por confiar en Pequeños Cracks EC⚽');return L.join('\n').replace(/<u>/g,' ').replace(/<\/u>/g,'')}
-const PORTAL='https://pequenoscracksec.github.io/dinamicas/portal.html';
+const PORTAL='https://pequenoscracksec.github.io/dinamicas/';
+const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const toLocalDT=iso=>{const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+const fromLocalDT=v=>{const d=new Date(v);if(isNaN(d))return'';const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');return v+':00'+(o>=0?'+':'-')+p(o/60)+':'+p(o%60)};
 const saleTxt=iso=>{const d=new Date(iso);if(isNaN(d))return'';const t=todayISO(),di=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const h=d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'});return(di===t?'hoy':di===addDays(t,1)?'mañana':dShort(di))+' a las '+h};
 const sugsAll=()=>S.sugs.filter(x=>x&&!x.del).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
-function sRow(x){const ev=evOf(x.ev);return`<button class="srow ${x.read?'':'nw'}" data-act="sug" data-id="${esc(x.id)}"><b>${esc(x.name||'Organizador')}${ev?' · '+esc(ev.name):''}</b><span>${esc(short(x.text||'',140))}</span><small>${esc(x.at?dLab(String(x.at).slice(0,10)):'')}</small></button>`}
-function portalUrl(e){return PORTAL+'#'+e.portal}
-function openLink(e){if(!e.portal){e.portal=(uid()+uid()).replace(/[^a-z0-9]/gi,'').slice(0,16);saveEv(e)}
+function sRow(x){const ev=evOf(x.ev);return`<button class="srow ${x.read?'':'nw'}" data-act="sug" data-id="${esc(x.id)}"><b>${x.kind==='next'?'🏆 ':''}${esc(x.name||'Organizador')}${ev?' · '+esc(ev.name):''}</b><span>${esc(short(x.text||'',140))}</span><small>${esc(x.at?dLab(String(x.at).slice(0,10)):'')}</small></button>`}
+const PUSHAPI='https://pkgxbwhbvdrhywknwnbp.supabase.co/functions/v1/portal';
+async function pushOn(){try{
+  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Sin permiso: actívalo en Ajustes › Notificaciones');return}
+  const reg=await navigator.serviceWorker.ready;const r=await fetch(PUSHAPI+'?vapid=1',{cache:'no-store'});const {key}=await r.json();
+  const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+  const j=sub.toJSON();const res=await api('din_push?on_conflict=endpoint',{method:'POST',body:{endpoint:j.endpoint,sub:j},prefer:'resolution=merge-duplicates,return=minimal'});
+  closeSheet();reg.showNotification('Avisos activados 🔔',{body:'Te avisamos cuando un organizador escriba en el buzón.',icon:'icon-192.png'});toast('Avisos activados')
+}catch(x){toast('No se pudo activar los avisos')}}
+function portalUrl(e){return PORTAL+e.slug}
+function openLink(e){if(!e.slug){let b=slugify(e.name)||'torneo',v=b,i=2;while(S.evs.some(x=>x!==e&&x.slug===v))v=b+'-'+i++;e.slug=v;saveEv(e)}
   const D=e.deal||{},u=portalUrl(e),msg=`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Te comparto el seguimiento en vivo de ${e.name}: ahí ves lo que ya publicamos, lo que estamos editando y lo que sale pronto. También tiene un buzón para que nos dejes ideas o pedidos.\n\n${u}`;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Link en vivo · ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 8px">El organizador ve lo publicado con sus vistas, lo que está en edición y lo que viene, y puede dejar sugerencias. No ve usuarios de los cracks, notas ni nada interno.</p>
+  <label class="fld"><span>Final del link (toca para cambiarlo)</span><input class="in" data-slug="1" data-e="${esc(e.id)}" value="${esc(e.slug)}" autocapitalize="off" autocomplete="off"></label>
   <label class="fld"><span>Mensaje</span><textarea class="in msgbox" id="pmsg" style="min-height:150px">${esc(msg)}</textarea></label>
   <div class="ebtns" style="margin-top:10px"><button class="btn" data-act="pcopy">📋 Copiar</button><button class="btn" data-act="pwa">WhatsApp</button></div>
   <a class="btn" style="width:100%" href="${esc(u)}" target="_blank" rel="noopener">👀 Verlo como el organizador</a></div></div>`}
@@ -2602,6 +2621,7 @@ function pAct(a,t){
       cur.title=title;cur.owner=(($('#tko')||{}).value||'').trim();cur.date=($('#tkd')||{}).value||'';cur.ev=($('#tke')||{}).value||'';saveK('k',cur);closeSheet();render();return true}
     case'tdel':{const x=S.tasks.find(y=>y.id===t.dataset.id);if(x&&confirmTap('tdel'+x.id,'Toca «Eliminar» otra vez para borrarlo')){S.tasks=S.tasks.filter(y=>y!==x);delDoc('k',x.id);closeSheet();render()}return true}
     case'tf':S.tf=t.dataset.f;render();return true;
+    case'pushon':{pushOn();return true}
     case'plink':{const e=evOf(S.eev);if(e)openLink(e);return true}
     case'sug':{const x=S.sugs.find(y=>y.id===t.dataset.id);if(!x)return true;if(!x.read){x.read=true;saveK('s',x)}const ev=evOf(x.ev);
       $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${esc(x.name||'Organizador')}</h3><p class="hint" style="text-align:left;margin:0 0 8px">${esc(ev?ev.name:'')}${x.at?' · '+esc(new Date(x.at).toLocaleString('es-EC',{weekday:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):''}</p><p style="font:500 17px/1.45 var(--fb);white-space:pre-wrap;margin:0 0 14px">${esc(x.text||'')}</p>
@@ -2624,6 +2644,8 @@ function pAct(a,t){
 }
 function pChange(t){
   if(t.id==='cev'){S.cev=t.value;const l=$('#clist');if(l)l.innerHTML=contList().html;return true}
+  if(t.dataset.psale){const e=evOf(t.dataset.e);if(e){e.sale=Object.assign({},e.sale);if(t.value)e.sale[t.dataset.psale]=fromLocalDT(t.value);else delete e.sale[t.dataset.psale];saveEv(e);softRender()}return true}
+  if(t.dataset.slug){const e=evOf(t.dataset.e);if(e){const v=slugify(t.value);if(v.length<3){toast('Muy corto');return true}if(S.evs.some(x=>x!==e&&x.slug===v)){toast('Ese nombre ya lo usa otra cobertura');return true}e.slug=v;saveEv(e);openLink(e)}return true}
   if(t.dataset.pdr){const e=evOf(t.dataset.e);if(e){const v=t.value.trim();e.dr=Object.assign({},e.dr);if(v)e.dr[t.dataset.pdr]=v;else delete e.dr[t.dataset.pdr];saveEv(e);softRender()}return true}
   if(t.dataset.pint){const e=evOf(t.dataset.e);if(e){e.dint=Object.assign({},e.dint);if(t.checked)e.dint[t.dataset.pint]=1;else delete e.dint[t.dataset.pint];saveEv(e);softRender()}return true}
   if(t.dataset.psel){if(!S.psel)S.psel=new Set();if(t.checked)S.psel.add(t.dataset.psel);else S.psel.delete(t.dataset.psel);const e=evOf(S.eev),m=$('#pmsg');if(e&&m)m.value=prepMsg(e,S.psel);return true}
