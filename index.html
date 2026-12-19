@@ -2559,7 +2559,7 @@ function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=s
   if(NT.sh)L.push(`🔁 ${kN(NT.sh)} veces compartido`);if(T.reach)L.push(`👥 ${kN(T.reach)} cuentas alcanzadas en Instagram`);L.push(`🎬 ${c.pub} videos publicados`);
   if(top&&(top.m||{}).views)L.push('',`🏆 El que más pegó: «${short(String(top.cap||'').split('\n')[0].replace(/#\S+/g,'').trim(),70)}» con ${kN(top.m.views)} vistas`+(top.link?'\n'+top.link:''));
   L.push('','Gracias por confiar en Pequeños Cracks EC⚽');return L.join('\n').replace(/<u>/g,' ').replace(/<\/u>/g,'')}
-const PORTAL='https://pequenoscracksec.github.io/dinamicas/';
+const PORTAL='https://envivo.pequenoscracksec.com/';
 const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 const toLocalDT=iso=>{const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
 const fromLocalDT=v=>{const d=new Date(v);if(isNaN(d))return'';const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');return v+':00'+(o>=0?'+':'-')+p(o/60)+':'+p(o%60)};
