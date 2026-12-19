@@ -2576,7 +2576,7 @@ async function pushOn(){try{
   const j=sub.toJSON();const res=await api('din_push?on_conflict=endpoint',{method:'POST',body:{endpoint:j.endpoint,sub:j},prefer:'resolution=merge-duplicates,return=minimal'});
   closeSheet();reg.showNotification('Avisos activados 🔔',{body:'Te avisamos cuando un organizador escriba en el buzón.',icon:'icon-192.png'});toast('Avisos activados')
 }catch(x){toast('No se pudo activar los avisos')}}
-function portalUrl(e){return PORTAL+e.slug}
+function portalUrl(e){return PORTAL+e.slug+'/'}
 function openLink(e){if(!e.slug){let b=slugify(e.name)||'torneo',v=b,i=2;while(S.evs.some(x=>x!==e&&x.slug===v))v=b+'-'+i++;e.slug=v;saveEv(e)}
   const D=e.deal||{},u=portalUrl(e),msg=`Hola${D.org?' '+D.org.split(/\s+/)[0]:''}🩵 Te comparto el seguimiento en vivo de ${e.name}: ahí ves lo que ya publicamos, lo que estamos editando y lo que sale pronto. También tiene un buzón para que nos dejes ideas o pedidos.\n\n${u}`;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Link en vivo · ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 8px">El organizador ve lo publicado con sus vistas, lo que está en edición y lo que viene, y puede dejar sugerencias. No ve usuarios de los cracks, notas ni nada interno.</p>
