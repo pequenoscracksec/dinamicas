@@ -766,7 +766,7 @@ function mk(id,emoji,name,phrase,mode,rows,order){
   return{id,emoji,name,phrase,mode,showName:mode==='apodo',cards,order:order.map(p=>PCTS.indexOf(p)),tray:[],last:{res:{}},upd:0,pos:0,ord2:1};
 }
 
-const S={sugs:[],tasks:[],tab:null,heroI:0,cf:'',cq:'',cev:'',eev:'',tf:'p',cats:[],evs:[],encs:[],crests:[],takes:[],evg:{},flash:null,votes:new Map(),out:new Map(),tomb:{},mark:{},code:null,net:'',booted:false,dev:null,view:'home',cid:null,pid:null,ev:null,lock:false,uiSaved:false,urls:{},rec:null,board:null,open:{},pre:[],placaTok:null,encLog:[],encQ:'',encEdit:false,ready:null};
+const S={fbs:[],sugs:[],tasks:[],tab:null,heroI:0,cf:'',cq:'',cev:'',eev:'',tf:'p',cats:[],evs:[],encs:[],crests:[],takes:[],evg:{},flash:null,votes:new Map(),out:new Map(),tomb:{},mark:{},code:null,net:'',booted:false,dev:null,view:'home',cid:null,pid:null,ev:null,lock:false,uiSaved:false,urls:{},rec:null,board:null,open:{},pre:[],placaTok:null,encLog:[],encQ:'',encEdit:false,ready:null};
 const cat=id=>S.cats.find(c=>c.id===id);
 const evOf=id=>S.evs.find(e=>e.id===id);
 const enc=id=>S.encs.find(p=>p.id===id);
@@ -1069,7 +1069,7 @@ async function boot(){
   const ls=await iget('kv','sugs');if(Array.isArray(ls))S.sugs=ls;
   ['r','e','p','x'].forEach(k=>list(k).sort((a,b)=>(a.pos||0)-(b.pos||0)));
   const ui=await iget('kv','ui');if(ui&&typeof ui==='object'){S.uiSaved=true;S.ev=ui.ev||null;S.lock=!!ui.lock}
-  const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.igAcct=ig.acct||null;S.igAt=ig.at||''}
+  const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.fbs=Array.isArray(ig.fbs)?ig.fbs:[];S.igAcct=ig.acct||null;S.igAt=ig.at||''}
   S.dev=await iget('kv','dev');if(!S.dev){S.dev='d'+uid();iput('kv','dev',S.dev)}
   S.tomb=(await iget('kv','tomb'))||{};S.mark=(await iget('kv','mark'))||{};if((await iget('kv','schema'))!==4){S.mark={};iput('kv','mark',S.mark);iput('kv','schema',4)}
   for(const [k,v] of await iall('out'))S.out.set(k,v);
@@ -1292,8 +1292,9 @@ async function igLoad(){
     const rows=await api('din_stats?select=id,kind,data,at');if(!Array.isArray(rows))return false;
     const M=rows.filter(r=>r.kind==='media'&&r.data).map(r=>{const d=r.data;return{id:r.id,link:d.link,ts:d.ts,cap:d.cap||'',pt:d.pt||'',sc:d.sc||'',m:d.m||{},col:Array.isArray(d.col)?d.col:null}});
     const ac=rows.find(r=>r.id==='acct');
+    S.fbs=rows.filter(r=>r.kind==='fb'&&r.data).map(r=>({id:r.id,ts:r.data.ts,cap:r.data.cap||'',link:r.data.link||'',m:r.data.m||{}}));
     S.igs=M;S.igAcct=ac?ac.data:null;S.igAt=rows.reduce((x,r)=>isoMs(r.at)>isoMs(x)?r.at:x,'');
-    iput('kv','igs',{rows:M,acct:S.igAcct,at:S.igAt});return true;
+    iput('kv','igs',{rows:M,fbs:S.fbs,acct:S.igAcct,at:S.igAt});return true;
   }catch(e){return false}
 }
 async function igSync(force){
@@ -1320,8 +1321,14 @@ function igMaybe(){
 }
 const igPost=(e,id)=>igPosts(e).find(p=>p.id===id);
 const NETS=[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']];
+const capKey=c=>norm(String(c||'').split('\n')[0].replace(/#\S+|@\S+/g,'')).replace(/[^a-z0-9ñ]+/g,'').slice(0,28);
+function fbFor(e){const F=S.fbs||[];if(!F.length||!e)return[];const used=new Set(),out=[];
+  igPosts(e).forEach(p=>{const k=capKey(p.cap),t=isoMs(p.ts);let best=null,bd=1e15;
+    F.forEach(f=>{if(used.has(f.id))return;const d=Math.abs(isoMs(f.ts)-t),same=k.length>=10&&capKey(f.cap)===k;if((same&&d<3*864e5)||d<20*60e3){if(d<bd){bd=d;best=f}}});
+    if(best){used.add(best.id);out.push(best)}});return out}
 function netTot(e,T){
-  const N=(e&&e.nets)||{},L=NETS.filter(([k])=>N[k]&&(+N[k].v||0)>0);
+  const N0=(e&&e.nets)||{},N=Object.assign({},N0);if(!(N0.fb&&+N0.fb.v)){const F=fbFor(e);if(F.length)N.fb={v:F.reduce((s2,f)=>s2+(+f.m.views||0),0),sh:F.reduce((s2,f)=>s2+(+f.m.shares||0),0),n:F.length,auto:1}}
+  const L=NETS.filter(([k])=>N[k]&&(+N[k].v||0)>0);
   const ats=L.map(([k])=>N[k].at).filter(Boolean).sort((a,b)=>isoMs(a)-isoMs(b));
   return{N,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
 }
@@ -2490,8 +2497,8 @@ function vInicio(){
   const rec=all.filter(p=>cur.has(p.e.id)||p.st!=='todo').sort((a,b)=>rank[a.st]-rank[b.st]).slice(0,4);
   const T=tasksAll().filter(x=>!x.done).sort(tSort).slice(0,5);
   const SG=sugsAll().filter(x=>!x.read);
-  const t0=todayISO(),t7=addDays(t0,7),SAL=S.evs.filter(x=>!x.closed).flatMap(pieces).filter(p=>p.sale&&p.st!=='pub'&&p.sale.slice(0,10)<=t7).sort((a,b)=>a.sale<b.sale?-1:1);
-  const salCard=SAL.length?`<div class="card"><h3>📅 Salidas de la semana</h3>${SAL.map(p=>{const d=new Date(p.sale),late=d<new Date();return`<button class="prow" data-act="dpc" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth sald"><b>${esc(d.toLocaleDateString('es-EC',{weekday:'short'}).replace('.',''))}</b><i>${d.getDate()}</i></span><span class="pt"><b>${esc(p.title)}</b><small class="${late?'late':''}">${esc(d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'}))} · ${esc(p.e.name)}${late?' · ¡atrasado!':''}</small></span><span class="sp ${p.st}">${esc(STL[p.st])}</span></button>`}).join('')}</div>`:'';
+  const t0=todayISO(),t7=addDays(t0,7),SAL=S.evs.filter(x=>!x.closed).flatMap(pieces).filter(p=>p.sale&&p.st!=='pub'&&saleDay(p.sale)<=t7).sort((a,b)=>saleDay(a.sale)<saleDay(b.sale)?-1:saleDay(a.sale)>saleDay(b.sale)?1:0);
+  const salCard=SAL.length?`<div class="card"><h3>📅 Salidas de la semana</h3>${SAL.map(p=>{const di=saleDay(p.sale),d=new Date(di+'T12:00:00'),late=di<t0;return`<button class="prow" data-act="dpc" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth sald"><b>${esc(d.toLocaleDateString('es-EC',{weekday:'short'}).replace('.',''))}</b><i>${d.getDate()}</i></span><span class="pt"><b>${esc(p.title)}</b><small class="${late?'late':''}">${esc(di===t0?'Hoy':saleTxt(di))} · ${esc(p.e.name)}${late?' · ¡atrasado!':''}</small></span><span class="sp ${p.st}">${esc(STL[p.st])}</span></button>`}).join('')}</div>`:'';
   return hero+(SG.length?`<div class="card sugc"><h3>📬 Buzón de organizadores <span class="pill late">${SG.length} nueva${SG.length>1?'s':''}</span></h3>${SG.slice(0,3).map(sRow).join('')}<button class="seeall" data-act="sugall">Ver todo el buzón</button></div>`:'')+kp+salCard+`<div class="card"><h3>Contenidos recientes <button data-act="tab" data-t="cont">Ver todos</button></h3>${rec.length?rec.map(p=>pRow(p)).join(''):'<p class="hint">Cuando metas dinámicas a una cobertura aparecen aquí.</p>'}</div>
   <div class="card"><h3>Próximos pasos <button class="addb" data-act="tnew" aria-label="Nuevo paso">+</button></h3>${T.length?T.map(tRow).join(''):'<p class="hint">Sin pendientes. Toca + para agregar uno.</p>'}<button class="seeall" data-act="tab" data-t="tasks">Ver todas las tareas</button></div>`;
 }
@@ -2541,7 +2548,7 @@ function openDeal(e){const D=e.deal||{};S.ddraft=Object.assign({plan:'',n:'',due
 function openPiece(e,k){const p=pieces(e).find(x=>x.k===k);if(!p)return;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${esc(p.title)}</h3><p class="hint" style="text-align:left;margin:0 0 6px">${esc(p.kind)} · ${esc(STL[p.st])}${p.post&&p.post.link?' · publicado en Instagram':''}</p>
   <div class="fld"><span>Entrega</span><div class="seg">${[['','Por entregar'],['env','Enviado'],['rec','Recibido']].map(([s2,l])=>`<button class="btn ${p.dl===s2?'on':''}" data-act="dset" data-e="${esc(e.id)}" data-k="${esc(k)}" data-s="${s2}">${l}</button>`).join('')}</div></div>
-  <label class="fld"><span>Sale (fecha y hora de publicación)</span><input class="in" type="datetime-local" data-psale="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.sale?toLocalDT(p.sale):'')}"></label>
+  <label class="fld"><span>Sale el día</span><input class="in" type="date" data-psale="${esc(k)}" data-e="${esc(e.id)}" value="${esc(saleDay(p.sale))}"></label>
   <label class="fld"><span>Enlace del video final (Drive) · el organizador lo descarga desde su link</span><input class="in" data-pdr="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.dr)}" placeholder="https://drive.google.com/…" inputmode="url" autocapitalize="off" autocomplete="off"></label>
   <label class="tlvm" style="margin-top:8px"><input type="checkbox" data-pint="${esc(k)}" data-e="${esc(e.id)}" ${p.int?'checked':''}> Solo para PCEC · no cuenta en el acuerdo</label>
   <div class="brow" style="margin-top:12px"><button class="btn" data-act="pit" data-e="${esc(e.id)}" data-k="${esc(gKey(p.G))}">Abrir dinámica</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`}
@@ -2556,7 +2563,8 @@ const PORTAL='https://pequenoscracksec.github.io/dinamicas/';
 const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 const toLocalDT=iso=>{const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
 const fromLocalDT=v=>{const d=new Date(v);if(isNaN(d))return'';const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');return v+':00'+(o>=0?'+':'-')+p(o/60)+':'+p(o%60)};
-const saleTxt=iso=>{const d=new Date(iso);if(isNaN(d))return'';const t=todayISO(),di=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const h=d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'});return(di===t?'hoy':di===addDays(t,1)?'mañana':dShort(di))+' a las '+h};
+const saleDay=v=>String(v||'').slice(0,10);
+const saleTxt=v=>{const di=saleDay(v);if(!/^\d{4}-\d\d-\d\d$/.test(di))return'';const t=todayISO();if(di===t)return'hoy';if(di===addDays(t,1))return'mañana';const d=new Date(di+'T12:00:00');return d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'')};
 const sugsAll=()=>S.sugs.filter(x=>x&&!x.del).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
 function sRow(x){const ev=evOf(x.ev);return`<button class="srow ${x.read?'':'nw'}" data-act="sug" data-id="${esc(x.id)}"><b>${x.kind==='next'?'🏆 ':''}${esc(x.name||'Organizador')}${ev?' · '+esc(ev.name):''}</b><span>${esc(short(x.text||'',140))}</span><small>${esc(x.at?dLab(String(x.at).slice(0,10)):'')}</small></button>`}
 const PUSHAPI='https://pkgxbwhbvdrhywknwnbp.supabase.co/functions/v1/portal';
@@ -2644,7 +2652,7 @@ function pAct(a,t){
 }
 function pChange(t){
   if(t.id==='cev'){S.cev=t.value;const l=$('#clist');if(l)l.innerHTML=contList().html;return true}
-  if(t.dataset.psale){const e=evOf(t.dataset.e);if(e){e.sale=Object.assign({},e.sale);if(t.value)e.sale[t.dataset.psale]=fromLocalDT(t.value);else delete e.sale[t.dataset.psale];saveEv(e);softRender()}return true}
+  if(t.dataset.psale){const e=evOf(t.dataset.e);if(e){e.sale=Object.assign({},e.sale);if(t.value)e.sale[t.dataset.psale]=t.value.slice(0,10);else delete e.sale[t.dataset.psale];saveEv(e);softRender()}return true}
   if(t.dataset.slug){const e=evOf(t.dataset.e);if(e){const v=slugify(t.value);if(v.length<3||v==='dinamicas'){toast(v.length<3?'Muy corto':'Ese nombre no se puede');return true}if(S.evs.some(x=>x!==e&&x.slug===v)){toast('Ese nombre ya lo usa otra cobertura');return true}e.slug=v;saveEv(e);openLink(e)}return true}
   if(t.dataset.pdr){const e=evOf(t.dataset.e);if(e){const v=t.value.trim();e.dr=Object.assign({},e.dr);if(v)e.dr[t.dataset.pdr]=v;else delete e.dr[t.dataset.pdr];saveEv(e);softRender()}return true}
   if(t.dataset.pint){const e=evOf(t.dataset.e);if(e){e.dint=Object.assign({},e.dint);if(t.checked)e.dint[t.dataset.pint]=1;else delete e.dint[t.dataset.pint];saveEv(e);softRender()}return true}

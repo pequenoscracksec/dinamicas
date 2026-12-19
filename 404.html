@@ -78,7 +78,7 @@ const fN=n=>{n=+n||0;const f=(x,u)=>(Math.round(x*10)/10).toFixed(1).replace(/\.
 const dia=iso=>{const d=new Date(iso);if(isNaN(d))return'';return d.getDate()+' '+MES[d.getMonth()]};
 const hora=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'})};
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
-function sale(iso){const d=new Date(iso);if(isNaN(d))return'';const n=new Date(),m=new Date();m.setDate(m.getDate()+1);return'Sale '+(sameDay(d,n)?'hoy':sameDay(d,m)?'mañana':dia(iso))+' a las '+hora(iso)}
+function sale(v){const d=new Date(String(v).slice(0,10)+'T12:00:00');if(isNaN(d))return'';const n=new Date(),m=new Date();m.setDate(m.getDate()+1);return'Sale '+(sameDay(d,n)?'hoy':sameDay(d,m)?'mañana':d.toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'short'}).replace(/\./g,''))}
 let D=null,sending=false;
 function rangeTxt(a,b){if(!a)return'';const A=new Date(a+'T12:00:00'),B=new Date((b||a)+'T12:00:00');return a===(b||a)?A.getDate()+' '+MES[A.getMonth()]:A.getDate()+(A.getMonth()===B.getMonth()?'':' '+MES[A.getMonth()])+'–'+B.getDate()+' '+MES[B.getMonth()]}
 function draw(){
