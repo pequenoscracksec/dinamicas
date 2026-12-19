@@ -234,6 +234,7 @@ body.hasnav .bnav{display:flex}
 .mrow input{width:22px;height:22px;flex:none}
 .mrow small{display:block;color:var(--mut);font-weight:500}
 .mrow .nol{color:#C42330}
+.pill.res{background:#ECE8FF;color:#6D4FE0}
 .fld>span{font-family:var(--fb)}
 </style>
 <main id="app" class="wrap"><p style="padding:20px 0">Cargando el banco…</p></main>
@@ -1454,7 +1455,7 @@ function openMenu(){
   const me=S.me,adm=!!(me&&me.admin),e=S.ev&&evOf(S.ev),st=syncInfo();
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><div class="mhd"><span class="av">${esc(initials())}</span><div><b>${esc(me?me.name:'Equipo PCEC')}</b><p class="mst"><i class="${st.c}"></i>${esc(st.t)}</p></div></div><div class="mlist">
   ${S.lock?`<button class="mi" data-act="unlock"><span class="evi">🔓</span><span><span class="mt">Salir del modo cancha</span><small>Toca dos veces para poder editar</small></span></button>`:`
-  ${e?`<button class="mi" data-act="lock"><span class="evi">🔒</span><span><span class="mt">Modo cancha</span><small>En este celular solo se graba y se cuenta</small></span></button><button class="mi" data-act="editev"><span class="evi">✏️</span><span><span class="mt">Editar evento</span><small>Nombre, icono y fechas</small></span></button>`:''}
+  ${e?`<button class="mi" data-act="lock"><span class="evi">🔒</span><span><span class="mt">Modo cancha</span><small>En este celular solo se graba y se cuenta</small></span></button><button class="mi" data-act="editev"><span class="evi">✏️</span><span><span class="mt">Editar evento</span><small>Nombre, icono y fechas</small></span></button>${e.closed?`<button class="mi" data-act="evopen"><span class="evi">🔓</span><span><span class="mt">Reabrir cobertura</span><small>Vuelve a salir en pendientes</small></span></button>`:`<button class="mi" data-act="evclose"><span class="evi">🏁</span><span><span class="mt">Cerrar cobertura</span><small>Ya no se graba ni se edita; lo que falta pasa a Reserva</small></span></button>`}`:''}
   ${adm?`<button class="mi" data-act="team"><span class="evi">👥</span><span><span class="mt">Equipo</span><small>Quién entró y qué cambió</small></span></button>`:''}
   ${instEv?`<button class="mi" data-act="install"><span class="evi">⬇️</span><span><span class="mt">Instalar la app</span></span></button>`:''}`}</div></div></div>`;
 }
@@ -2420,9 +2421,9 @@ const IC={
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const evFrom=e=>e.from||e.to||'',evTo=e=>e.to||e.from||'';
-function evStat(e){const t=todayISO(),f=evFrom(e),to=evTo(e);if(!f)return['sd','Sin fecha'];if(to<t)return['done','Realizada'];if(f<=t)return['live','En curso'];return['next','Próxima']}
-function evsByDate(){const k=e=>evFrom(e)||'9999';return S.evs.slice().sort((a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:(a.pos||0)-(b.pos||0))}
-function upcoming(){const t=todayISO();return evsByDate().filter(e=>evTo(e)&&evTo(e)>=t).slice(0,5)}
+function evStat(e){if(e.closed)return['done','Cerrada'];const t=todayISO(),f=evFrom(e),to=evTo(e);if(!f)return['sd','Sin fecha'];if(to<t)return['done','Realizada'];if(f<=t)return['live','En curso'];return['next','Próxima']}
+function evsByDate(){const k=e=>evFrom(e)||'9999';return S.evs.slice().sort((a,b)=>(!!a.closed-!!b.closed)||(k(a)<k(b)?-1:k(a)>k(b)?1:(a.pos||0)-(b.pos||0)))}
+function upcoming(){const t=todayISO();return evsByDate().filter(e=>!e.closed&&evTo(e)&&evTo(e)>=t).slice(0,5)}
 const dShort=iso=>{if(!iso)return'';const d=new Date(iso+'T12:00:00');return isNaN(d)?'':d.getDate()+' '+MES[d.getMonth()]};
 const evShort=e=>{const a=evFrom(e),b=evTo(e);if(!a)return'';return a===b?dShort(a):dShort(a).split(' ')[0]+(a.slice(5,7)===b.slice(5,7)?'':' '+MES[+a.slice(5,7)-1])+'–'+dShort(b)};
 function dLab(iso){if(!iso)return'Sin fecha';const t=todayISO();if(iso===t)return'Hoy';if(iso===addDays(t,1))return'Mañana';if(iso===addDays(t,-1))return'Ayer';return dShort(iso)}
@@ -2434,15 +2435,15 @@ function pieces(e){const out=[];if(!e)return out;evGroups(e).forEach(G=>gKeys(G)
   if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name+(G.gs.length>1?' · Juego '+(+k.split(':').pop()+1):'');kind=MODE_SUB[c.mode]||'Reto del 100%'}
   else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;kind='Encuesta'}
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';kind='Video'}
-  const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;
-  out.push({e,G,k,ico,title,kind,st,post,views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
+  const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&st!=='pub'&&e.disc&&e.disc[k])return;
+  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
 function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
-  const pend=Math.max(0,Math.max(n,ready.length)-sent.length);
+  const pend=e.closed?0:Math.max(0,Math.max(n,ready.length)-sent.length);
   return{P,ready,sent,rec,n,pend,sinf:Math.max(0,n-P.length),due:D.due||'',late:!!(D.due&&D.due<todayISO()&&pend>0)}}
 const DLL={'':'Por entregar',env:'Enviado',rec:'Recibido'},DLC={'':'pe',env:'env',rec:'rec2'};
 const dbar=d=>{const T=Math.max(d.n,d.ready.length,d.sent.length,1);return`<span class="dbar"><i class="a" style="width:${d.rec.length/T*100}%"></i><i class="b" style="width:${(d.sent.length-d.rec.length)/T*100}%"></i></span>`};
 const ptop=(t,n,btn,act)=>`<div class="ptop"><h1>${esc(t)}${n!=null?`<em>${n}</em>`:''}</h1>${btn?`<button class="btn pri" data-act="${act}">${esc(btn)}</button>`:''}</div>`;
-function pRow(p,ent){const rdy=p.st==='ed'||p.st==='pub'||p.dl;const pill=ent?(p.int?'<span class="pill int">Solo PCEC</span>':rdy?`<span class="pill ${DLC[p.dl]}">${DLL[p.dl]}</span>`:'<span class="pill sd">Aún no</span>'):`<span class="sp ${p.st}">${p.st==='pub'&&p.views?'▶ '+fmtN(p.views):esc(STL[p.st])}</span>`;
+function pRow(p,ent){if(p.res&&!ent)return`<button class="prow" data-act="resp" data-e="${esc(p.e.id)}" data-k="${esc(p.k)}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(STL[p.st])} · ${esc(p.e.name)}</small></span><span class="pill res">Reserva</span></button>`;const rdy=p.st==='ed'||p.st==='pub'||p.dl;const pill=ent?(p.int?'<span class="pill int">Solo PCEC</span>':rdy?`<span class="pill ${DLC[p.dl]}">${DLL[p.dl]}</span>`:'<span class="pill sd">Aún no</span>'):`<span class="sp ${p.st}">${p.st==='pub'&&p.views?'▶ '+fmtN(p.views):esc(STL[p.st])}</span>`;
   return`<button class="prow" data-act="${ent?'dpc':'pit'}" data-e="${esc(p.e.id)}" data-k="${esc(ent?p.k:gKey(p.G))}"><span class="pth">${p.ico}</span><span class="pt"><b>${esc(p.title)}</b><small>${ent?esc(STL[p.st])+(p.dr?' · con enlace':''):esc(p.kind)+' · '+esc(p.e.name)}</small></span>${pill}</button>`}
 
 /* ---------- tareas (próximos pasos) ---------- */
@@ -2464,7 +2465,7 @@ function vInicio(){
   const U=upcoming(),i=Math.min(S.heroI||0,Math.max(0,U.length-1)),e=U[i];
   const hero=e?`<section class="hero"><div class="hlab">${IC.cam} ${evStat(e)[0]==='live'?'Cobertura en curso':'Próxima cobertura'}</div><h2>${esc(e.name)}</h2><p class="hln">${IC.cal} ${esc(rangeTxt(e)||'Sin fecha')}</p>${e.info?`<p class="hln">${IC.pin} ${esc(e.info)}</p>`:''}<div class="hbot"><button class="btn hgo" data-act="pgo" data-e="${esc(e.id)}">Ver cobertura</button>${U.length>1?`<span class="dots">${U.map((_,j)=>`<button class="${j===i?'on':''}" data-act="hero" data-i="${j}" aria-label="Cobertura ${j+1}"></button>`).join('')}</span>`:''}</div></section>`
     :`<section class="hero"><div class="hlab">${IC.cam} Próxima cobertura</div><h2>No hay coberturas próximas</h2><div class="hbot"><button class="btn hgo" data-act="newev">+ Nueva cobertura</button></div></section>`;
-  const all=evsByDate().flatMap(pieces),act=S.evs.filter(x=>evStat(x)[0]!=='done').length,porPub=all.filter(p=>p.st==='grab'||p.st==='ed').length,pub=all.filter(p=>p.st==='pub').length,porEnt=S.evs.reduce((s2,x)=>s2+deal(x).pend,0);
+  const all=evsByDate().flatMap(pieces).filter(p=>!p.res),act=S.evs.filter(x=>evStat(x)[0]!=='done').length,porPub=all.filter(p=>p.st==='grab'||p.st==='ed').length,pub=all.filter(p=>p.st==='pub').length,porEnt=S.evs.reduce((s2,x)=>s2+deal(x).pend,0);
   const kpi=(ic,cls,n,l,go,f)=>`<button class="kpi" data-act="tab" data-t="${go}"${f!=null?` data-f="${f}"`:''}><span class="ki ${cls}">${ic}</span><span><b>${n}</b><small>${l}</small></span></button>`;
   const kp=`<div class="kpis">${kpi(IC.cup,'k1',act,'Coberturas activas','cob')}${kpi(IC.clap,'k2',porPub,'Por publicar','cont','pp')}${kpi(IC.ok,'k3',pub,'Publicados','cont','pub')}${kpi(IC.box,'k4',porEnt,'Por entregar','ent')}</div>`;
   const rank={ed:0,grab:1,pub:2,todo:3},cur=new Set(U.map(x=>x.id));
@@ -2476,10 +2477,11 @@ function vInicio(){
 function vCob(){const L=evsByDate();
   return ptop('Coberturas',L.length,'+ Nueva cobertura','newev')+`<div class="card">${L.map(e=>{const[s2,l]=evStat(e),ks=evGroups(e).flatMap(gKeys),dn=ks.filter(k=>stOf(e,k)!=='todo').length;
     return`<button class="crow" data-act="pgo" data-e="${esc(e.id)}"><span class="cth">${icoOf(e,'🏆')}</span><span class="pt"><b>${esc(e.name)}</b><small>${esc(e.info||rangeTxt(e)||'')}</small><small>${ks.length?`${dn} de ${ks.length} grabados`:'Sin dinámicas todavía'}</small></span><span class="cr"><small>${esc(evShort(e))}</small><span class="pill ${s2}">${l}</span></span></button>`}).join('')||'<p class="hint">Todavía no hay coberturas.</p>'}</div>`}
-const CTABS=[['','Todos'],['todo','Por grabar'],['grab','Por editar'],['ed','Editados'],['pub','Publicados']];
+const CTABS=[['','Todos'],['todo','Por grabar'],['grab','Por editar'],['ed','Editados'],['pub','Publicados'],['res','Reserva']];
 function contList(){const f=S.cf||'',q=norm(S.cq||''),ev=S.cev||'';let all=(ev?[evOf(ev)].filter(Boolean):evsByDate()).flatMap(pieces);if(q)all=all.filter(p=>norm(p.title+' '+p.e.name+' '+p.kind).includes(q));
-  const L=f==='pp'?all.filter(p=>p.st==='grab'||p.st==='ed'):f?all.filter(p=>p.st===f):all;
-  return{all,html:`<div class="ptabs">${CTABS.map(([k,l])=>`<button class="${f===k||(f==='pp'&&(k==='grab'))?'on':''}" data-act="cf" data-f="${k}">${l}<em>${k?all.filter(p=>p.st===k).length:all.length}</em></button>`).join('')}</div>${L.length?L.map(p=>pRow(p)).join(''):'<p class="hint">Nada por aquí.</p>'}`}}
+  const act=all.filter(p=>!p.res),cnt=k=>k==='res'?all.length-act.length:k?act.filter(p=>p.st===k).length:act.length;
+  const L=f==='res'?all.filter(p=>p.res):f==='pp'?act.filter(p=>p.st==='grab'||p.st==='ed'):f?act.filter(p=>p.st===f):act;
+  return{all:act,html:`<div class="ptabs">${CTABS.filter(([k])=>k!=='res'||cnt('res')).map(([k,l])=>`<button class="${f===k||(f==='pp'&&(k==='grab'))?'on':''}" data-act="cf" data-f="${k}">${l}<em>${cnt(k)}</em></button>`).join('')}</div>${L.length?L.map(p=>pRow(p)).join(''):'<p class="hint">Nada por aquí.</p>'}`}}
 function vCont(){const C=contList(),ev=S.cev||'';
   return ptop('Contenidos',C.all.length,'+ Nuevo contenido','cnew')+`<div class="psrch"><input class="in" id="cq" type="search" placeholder="Buscar en esta sección" value="${esc(S.cq||'')}" autocomplete="off"><select class="in" id="cev"><option value="">Todas las coberturas</option>${evsByDate().map(e=>`<option value="${esc(e.id)}" ${ev===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div><div class="card" id="clist">${C.html}</div>`}
 function vEnt(){const id=S.eev,e=id&&evOf(id);
@@ -2565,6 +2567,15 @@ function pAct(a,t){
       cur.title=title;cur.owner=(($('#tko')||{}).value||'').trim();cur.date=($('#tkd')||{}).value||'';cur.ev=($('#tke')||{}).value||'';saveK('k',cur);closeSheet();render();return true}
     case'tdel':{const x=S.tasks.find(y=>y.id===t.dataset.id);if(x&&confirmTap('tdel'+x.id,'Toca «Eliminar» otra vez para borrarlo')){S.tasks=S.tasks.filter(y=>y!==x);delDoc('k',x.id);closeSheet();render()}return true}
     case'tf':S.tf=t.dataset.f;render();return true;
+    case'evclose':{const e=evOf(S.ev);if(!e)return true;const L=pieces(e).filter(p=>p.st!=='pub');
+      $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Cerrar ${esc(e.name)}</h3><p class="hint" style="text-align:left;margin:0 0 10px">Deja de salir en pendientes, por publicar y por entregar. ${L.length?`Los ${L.length} videos que no se publicaron pasan a <b>Reserva</b> (en Contenidos), por si algún día los sacas. Desmarca los que ya no quieres guardar.`:'Todos sus videos ya están publicados.'}</p>
+      ${L.map(p=>`<label class="mrow"><input type="checkbox" data-resk="${esc(p.k)}" ${e.disc&&e.disc[p.k]?'':'checked'}><span>${esc(p.title)}<small>${esc(STL[p.st])}</small></span></label>`).join('')}
+      <button class="btn pri" style="width:100%;margin-top:12px" data-act="evclose2">Cerrar cobertura</button></div></div>`;return true}
+    case'evclose2':{const e=evOf(S.ev);if(!e)return true;const d={};document.querySelectorAll('[data-resk]').forEach(i=>{if(!i.checked)d[i.dataset.resk]=1});e.disc=d;e.closed=todayISO();saveEv(e);closeSheet();S.view='cob';render();scrollTo(0,0);toast('Cobertura cerrada');return true}
+    case'evopen':{const e=evOf(S.ev);if(!e)return true;delete e.closed;saveEv(e);$('#ov').innerHTML='';render();toast('Cobertura reabierta');return true}
+    case'resp':{const e=evOf(t.dataset.e),k=t.dataset.k,p=e&&pieces(e).find(x=>x.k===k);if(!p)return true;
+      $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${esc(p.title)}</h3><p class="hint" style="text-align:left;margin:0 0 10px">En reserva de ${esc(e.name)} · ${esc(STL[p.st])}</p><div class="mlist"><button class="mi" data-act="pit" data-e="${esc(e.id)}" data-k="${esc(gKey(p.G))}"><span class="evi">▶️</span><span><span class="mt">Abrir y sacarlo</span><small>Lo grabas, editas o publicas como siempre</small></span></button><button class="mi" data-act="resdel" data-e="${esc(e.id)}" data-k="${esc(k)}"><span class="evi">🗑️</span><span><span class="mt">Quitar de la reserva</span><small>Ya no lo voy a sacar</small></span></button></div></div></div>`;return true}
+    case'resdel':{const e=evOf(t.dataset.e);if(!e)return true;e.disc=Object.assign({},e.disc,{[t.dataset.k]:1});saveEv(e);closeSheet();render();toast('Quitado de la reserva');return true}
   }
   return false;
 }
