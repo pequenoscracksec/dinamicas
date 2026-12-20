@@ -1069,7 +1069,7 @@ async function boot(){
   const ls=await iget('kv','sugs');if(Array.isArray(ls))S.sugs=ls;
   ['r','e','p','x'].forEach(k=>list(k).sort((a,b)=>(a.pos||0)-(b.pos||0)));
   const ui=await iget('kv','ui');if(ui&&typeof ui==='object'){S.uiSaved=true;S.ev=ui.ev||null;S.lock=!!ui.lock}
-  const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.fbs=Array.isArray(ig.fbs)?ig.fbs:[];S.igAcct=ig.acct||null;S.igAt=ig.at||''}
+  const ig=await iget('kv','igs');if(ig&&Array.isArray(ig.rows)){S.igs=ig.rows;S.fbs=Array.isArray(ig.fbs)?ig.fbs:[];S.xs=ig.xs||null;S.igAcct=ig.acct||null;S.igAt=ig.at||''}
   S.dev=await iget('kv','dev');if(!S.dev){S.dev='d'+uid();iput('kv','dev',S.dev)}
   S.tomb=(await iget('kv','tomb'))||{};S.mark=(await iget('kv','mark'))||{};if((await iget('kv','schema'))!==4){S.mark={};iput('kv','mark',S.mark);iput('kv','schema',4)}
   for(const [k,v] of await iall('out'))S.out.set(k,v);
@@ -1219,7 +1219,8 @@ function vBanco(){
 const isDone=(e,k)=>!!(e&&e.done&&e.done[k]);
 const itemTid=(e,k)=>('i-'+e.id+'-'+k).replace(/[^a-z0-9-]+/gi,'-').slice(0,90);
 const takesOf=(e,k)=>S.takes.filter(t=>t.ev===e.id&&t.k===k&&!t.one&&!t.del).sort((a,b)=>(a.at||0)-(b.at||0));
-function evGroups(e){const G=[],byC={};(e.items||[]).filter(itemOk).forEach(it=>{if(it.t==='r'){if(byC[it.c])byC[it.c].gs.push(it.g);else{byC[it.c]={t:'r',c:it.c,gs:[it.g]};G.push(byC[it.c])}}else G.push({t:it.t,it})});G.forEach(g=>{if(g.gs)g.gs=[...new Set(g.gs)].sort((a,b)=>a-b)});return G}
+/* cada juego es su propia pieza: se graba, edita y publica por separado */
+function evGroups(e){const G=[],seen={},nC={};(e.items||[]).filter(itemOk).forEach(it=>{if(it.t==='r')nC[it.c]=(nC[it.c]||0)+1});(e.items||[]).filter(itemOk).forEach(it=>{if(it.t==='r'){const k=it.c+':'+it.g;if(seen[k])return;seen[k]=1;G.push({t:'r',c:it.c,gs:[it.g],multi:nC[it.c]>1})}else G.push({t:it.t,it})});return G}
 function itHead(i,em,title,q2){return`<div class="ith"><span class="num">${i+1}</span><span class="em">${esc(em)}</span><h2${q2?' class="q2"':''}>${esc(title)}</h2>${S.lock?'':`<button class="btn sm" data-act="evmv" data-i="${i}" data-d="-1" aria-label="Subir">↑</button><button class="btn sm" data-act="evmv" data-i="${i}" data-d="1" aria-label="Bajar">↓</button>`}</div>`}
 function doneBtn(e,k){const d=isDone(e,k);return`<button class="gbtn ${d?'on':''}" data-act="done" data-k="${esc(k)}">${d?'✓ Grabado':'Marcar grabado'}</button>`}
 function takeChips(e,k){return takesOf(e,k).map((t,j)=>`<button class="tk ${t.r||''}" data-act="take" data-t="${esc(t.id)}">${t.r?RLAB[t.r]+' ':''}${esc(short(t.note||('Toma '+(j+1)),22))}</button>`).join('')}
@@ -1249,7 +1250,7 @@ function evVidG(e,G,i){
   ${u||!S.lock?`<div class="cbtn" style="margin-top:8px">${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">🔗 Abrir link</a>`:''}${S.lock?'':`<button class="btn" data-act="vedit" data-v="${esc(it.id)}">✏️ Editar</button>`}</div>`:''}</article>`;
 }
 const MODE_TXT={emoji:'Adivina con emojis',juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Trayectoria con escudos',detalle:'Reconócelo por el detalle',apodo:'Reto de apodos'};
-const gKey=g=>g.t==='r'?'c:'+g.c:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
+const gKey=g=>g.t==='r'?'c:'+g.c+':'+g.gs[0]:g.t==='e'?'e:'+g.it.e:'v:'+g.it.id;
 const gKeys=g=>g.t==='r'?g.gs.map(x=>'r:'+g.c+':'+x):[ik(g.it)];
 function bestRate(e,ks){const T=S.takes.filter(t=>t.ev===e.id&&ks.includes(t.k)&&!t.del);return T.some(t=>t.r==='edit')?'🔥':T.some(t=>t.r==='maybe')?'👍':T.some(t=>t.r==='no')?'👎':''}
 const missAll=(c,g)=>isJJ(c)?jjMiss(c,g):(c.cards.length-photosOkG(c,g))+missTr(c,g)+(c.mode==='trayectoria'?missCr(c,g):0);
@@ -1292,9 +1293,10 @@ async function igLoad(){
     const rows=await api('din_stats?select=id,kind,data,at');if(!Array.isArray(rows))return false;
     const M=rows.filter(r=>r.kind==='media'&&r.data).map(r=>{const d=r.data;return{id:r.id,link:d.link,ts:d.ts,cap:d.cap||'',pt:d.pt||'',sc:d.sc||'',m:d.m||{},col:Array.isArray(d.col)?d.col:null}});
     const ac=rows.find(r=>r.id==='acct');
-    S.fbs=rows.filter(r=>r.kind==='fb'&&r.data).map(r=>({id:r.id,ts:r.data.ts,cap:r.data.cap||'',link:r.data.link||'',m:r.data.m||{}}));
+    const xr=kd=>rows.filter(r=>r.kind===kd&&r.data).map(r=>({id:r.id,ts:r.data.ts,cap:r.data.cap||'',link:r.data.link||'',m:r.data.m||{}}));
+    S.fbs=xr('fb');S.xs={fb:S.fbs,yt:xr('yt'),tt:xr('tt'),story:xr('story')};
     S.igs=M;S.igAcct=ac?ac.data:null;S.igAt=rows.reduce((x,r)=>isoMs(r.at)>isoMs(x)?r.at:x,'');
-    iput('kv','igs',{rows:M,fbs:S.fbs,acct:S.igAcct,at:S.igAt});return true;
+    iput('kv','igs',{rows:M,fbs:S.fbs,xs:S.xs,acct:S.igAcct,at:S.igAt});return true;
   }catch(e){return false}
 }
 async function igSync(force){
@@ -1322,15 +1324,20 @@ function igMaybe(){
 const igPost=(e,id)=>igPosts(e).find(p=>p.id===id);
 const NETS=[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']];
 const capKey=c=>norm(String(c||'').split('\n')[0].replace(/#\S+|@\S+/g,'')).replace(/[^a-z0-9ñ]+/g,'').slice(0,28);
-function fbFor(e){const F=S.fbs||[];if(!F.length||!e)return[];const used=new Set(),out=[];
-  igPosts(e).forEach(p=>{const k=capKey(p.cap),t=isoMs(p.ts);let best=null,bd=1e15;
-    F.forEach(f=>{if(used.has(f.id))return;const d=Math.abs(isoMs(f.ts)-t),same=k.length>=10&&capKey(f.cap)===k;if((same&&d<3*864e5)||d<20*60e3){if(d<bd){bd=d;best=f}}});
-    if(best){used.add(best.id);out.push(best)}});return out}
+/* cada publicación de Instagram se empareja con su copia en Facebook, YouTube y TikTok: mismo texto o subida cerca */
+function netMatch(e,kind){const F=(S.xs&&S.xs[kind])||(kind==='fb'?S.fbs:null)||[];const M=new Map();if(!F.length||!e)return M;const win=(kind==='fb'?20:90)*60e3,pr=[];
+  igPosts(e).forEach(p=>{const k=capKey(p.cap),t=isoMs(p.ts);F.forEach(f=>{const d=Math.abs(isoMs(f.ts)-t),same=k.length>=10&&capKey(f.cap)===k;if((same&&d<3*864e5)||d<win)pr.push([same?d-1e13:d,p.id,f])})});
+  pr.sort((a,b)=>a[0]-b[0]);const uf=new Set();pr.forEach(([,pid,f])=>{if(M.has(pid)||uf.has(f.id))return;M.set(pid,f);uf.add(f.id)});return M}
+function fbFor(e){return[...netMatch(e,'fb').values()]}
+function xViews(e,pid){let v=0;['fb','yt','tt'].forEach(k=>{if(e&&e.nets&&e.nets[k]&&+e.nets[k].v)return;const f=netMatch(e,k).get(pid);if(f)v+=+((f.m||{}).views)||0});return v}
+function stoFor(e){if(!e||!S.xs||!S.xs.story)return{n:0,v:0};const day=ts=>new Date(isoMs(ts)-5*3600e3).toISOString().slice(0,10);let n=0,v=0;
+  S.xs.story.forEach(r=>{const d=day(r.ts);let best=null,bf='';S.evs.filter(x=>!x.deleted).forEach(x=>{const a=evFrom(x),b=evTo(x)||a;if(a&&d>=a&&d<=addDays(b,1)&&a>=bf){bf=a;best=x.id}});if(best===e.id){n++;v+=+(r.m.views||r.m.reach)||0}});return{n,v}}
 function netTot(e,T){
-  const N0=(e&&e.nets)||{},N=Object.assign({},N0);if(!(N0.fb&&+N0.fb.v)){const F=fbFor(e);if(F.length)N.fb={v:F.reduce((s2,f)=>s2+(+f.m.views||0),0),sh:F.reduce((s2,f)=>s2+(+f.m.shares||0),0),n:F.length,auto:1}}
+  const N0=(e&&e.nets)||{},N=Object.assign({},N0);['fb','yt','tt'].forEach(kk=>{if(N0[kk]&&+N0[kk].v)return;const F=[...netMatch(e,kk).values()];if(F.length)N[kk]={v:F.reduce((s2,f)=>s2+(+f.m.views||0),0),sh:F.reduce((s2,f)=>s2+(+f.m.shares||0),0),n:F.length,auto:1}});
+  const SO=stoFor(e);
   const L=NETS.filter(([k])=>N[k]&&(+N[k].v||0)>0);
   const ats=L.map(([k])=>N[k].at).filter(Boolean).sort((a,b)=>isoMs(a)-isoMs(b));
-  return{N,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
+  return{N,so:SO,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+SO.v+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
 }
 function igTot(P){const t={views:0,reach:0,inter:0,likes:0,comments:0,shares:0,saved:0};P.forEach(p=>{const m=p.m||{};t.views+=+m.views||0;t.reach+=+m.reach||0;t.inter+=+m.total_interactions||0;t.likes+=+m.likes||0;t.comments+=+m.comments||0;t.shares+=+m.shares||0;t.saved+=+m.saved||0});return t}
 const dDay=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'}).replace(/\./g,'')};
@@ -1340,19 +1347,19 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 function rangeTxt(e){if(e.from&&e.to){const a=new Date(e.from+'T12:00:00'),b=new Date(e.to+'T12:00:00');if(!isNaN(a)&&!isNaN(b)){const wd=d=>d.toLocaleDateString('es-EC',{weekday:'short'}).replace(/\./g,'');return`${wd(a)} ${a.getDate()}${a.getMonth()!==b.getMonth()?' '+MES[a.getMonth()]:''} – ${wd(b)} ${b.getDate()} ${MES[b.getMonth()]}`}}return e.info||''}
 const whenTxt=ts=>{const d=new Date(ts);return isNaN(d)?'':dDay(ts)+', '+dTime(ts)};
 const WHO=[['1','1 persona'],['24','2 a 4'],['5','5 o más']],WHOF={'1':'👤 1','24':'👥 2 a 4','5':'👥 5+'};
-const whoOf=(e,G)=>(e.who&&e.who[gKey(G)])||[];
+const whoOf=(e,G)=>(e.who&&(e.who[gKey(G)]||(G.t==='r'&&e.who['c:'+G.c])))||[];
 function whoTxt(w){const h=x=>w.includes(x);if(!w.length)return'';if(w.length===3)return'👥 Todos';if(h('1')&&h('24'))return'👥 1 a 4';if(h('24')&&h('5'))return'👥 2+';if(h('1')&&h('5'))return'👥 1 o 5+';return h('1')?'👤 1':h('24')?'👥 2 a 4':'👥 5+'}
 function icoOf(o,fb){const r=o&&o.ico&&crestRef(o.ico),u=r&&S.urls[r];return u?`<img src="${esc(u)}" alt="">`:esc((o&&o.emoji)||fb)}
 const MODE_SUB={emoji:'Adivina con emojis',juntos:'¿Jugaron juntos? · Sí o no',jugador:'Reto del 100%',trayectoria:'Adivina por los escudos',detalle:'Solo se ve una franja de la cara',apodo:'Adivina por el apodo'};
 function evRow(e,G,i){
   const ks=gKeys(G),ss=ks.map(k=>stOf(e,k));let ico,title,sub;
-  if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name;sub=(MODE_SUB[c.mode]||'Reto del 100%')+(G.gs.length>1?` · ${G.gs.length} juegos`:'')+(ss.includes('todo')&&G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
+  if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name+(G.multi?' · Juego '+(G.gs[0]+1):'');sub=(MODE_SUB[c.mode]||'Reto del 100%')+(ss.includes('todo')&&G.gs.some(x=>missAll(c,x))?' · faltan fotos':'')}
   else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;sub=`Encuesta · ${encTot(p.id)}/${p.meta} votos`}
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';sub=String(G.it.desc||'').split(/\n/)[0].trim()||'Video libre'}
   const w=whoTxt(whoOf(e,G));if(w)sub=w+' · '+sub;
   const lo=ss.reduce((a,x)=>ORD[x]<ORD[a]?x:a,'pub');let pill=STL[lo];
   if(ss.length>1&&new Set(ss).size>1)pill=`J${G.gs[ss.indexOf(lo)]+1} ${STL[lo].toLowerCase()}`;
-  const views=ks.reduce((a,k)=>{const p=e.lk&&e.lk[k]&&igPost(e,e.lk[k]);return a+(p?+((p.m||{}).views)||0:0)},0);
+  const views=ks.reduce((a,k)=>{const p=e.lk&&e.lk[k]&&igPost(e,e.lk[k]);return a+(p?(+((p.m||{}).views)||0)+xViews(e,p.id):0)},0);
   if(lo==='pub'&&views)pill='▶ '+fmtN(views);
   const rt=lo==='todo'||lo==='pub'?'':bestRate(e,ks);
   return`<div class="evr s-${lo}" data-gi="${i}" role="button" tabindex="0" data-act="item" data-k="${esc(gKey(G))}"><span class="tile">${ico}<i>${i+1}</i></span><span class="evt"><b>${esc(title)}</b><span class="em2"><span class="sp ${lo}">${esc(pill)}</span><small>${esc(sub)}</small></span></span>${rt?`<span class="rt">${rt}</span>`:''}</div>`;
@@ -1491,7 +1498,7 @@ function stBlk(e,k,label){
   const s=stOf(e,k),oi=ORD[s],lk=e.lk&&e.lk[k],p=lk&&igPost(e,lk);
   const steps=ST.map(([x,l],j)=>`<button class="${x===s?'on s-'+x:''} ${j<oi?'past':''}" ${S.lock?'disabled':''} data-act="st" data-k="${esc(k)}" data-s="${x}">${j<oi?'✓ ':''}${l}</button>`).join('');
   let pub='';
-  if(s==='pub')pub=p?`<a class="pp" href="${esc(p.link)}" target="_blank" rel="noopener"><b>▶ ${fmtN(p.m.views)} vistas</b><small>${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos</small><small>${esc(capTitle(p))}</small></a>${S.lock?'':`<button class="lnk" data-act="stlink" data-k="${esc(k)}">Cambiar publicación</button>`}`:(S.lock||!(igPosts(e).length||(S.igs&&S.igs.length))?'':`<button class="btn sm" style="width:100%;margin-top:10px" data-act="stlink" data-k="${esc(k)}">¿Cuál publicación de Instagram es?</button>`);
+  if(s==='pub')pub=p?`<a class="pp" href="${esc(p.link)}" target="_blank" rel="noopener"><b>▶ ${fmtN((+p.m.views||0)+xViews(e,p.id))} vistas</b><small>${xViews(e,p.id)?'Instagram '+fmtN(p.m.views)+' · otras redes '+fmtN(xViews(e,p.id))+' · ':''}${fmtN(p.m.reach)} alcance · ${fmtN(p.m.total_interactions)} interacciones · ${fmtN(p.m.shares)} compartidos</small><small>${esc(capTitle(p))}</small></a>${S.lock?'':`<button class="lnk" data-act="stlink" data-k="${esc(k)}">Cambiar publicación</button>`}`:(S.lock||!(igPosts(e).length||(S.igs&&S.igs.length))?'':`<button class="btn sm" style="width:100%;margin-top:10px" data-act="stlink" data-k="${esc(k)}">¿Cuál publicación de Instagram es?</button>`);
   return`<div class="blk"><h3>${esc(label||'Estado')}</h3><div class="stp">${steps}</div>${pub}</div>`;
 }
 function openLinkPick(k){
@@ -1518,7 +1525,8 @@ function stepsFor(m){
 }
 function whoBlk(e,g){if(S.lock)return'';const w=whoOf(e,g),k=gKey(g);return`<div class="blk"><h3>Con quién se graba</h3><div class="chips">${WHO.map(([x,l])=>`<button class="gbtn ${w.includes(x)?'on':''}" data-act="whoset" data-g="${esc(k)}" data-w="${x}">${w.includes(x)?'✓ ':''}${l}</button>`).join('')}</div></div>`}
 function evPlays(e,c,k){const ids=new Set(S.takes.filter(t=>t.ev===e.id&&t.k===k&&!t.del).map(t=>t.id));return(c.plays||[]).filter(p=>ids.has(p.id))}
-function vItem(e,key){
+function vItem(e,key){const h=vItem0(e,key);if(S.lock||S.view!=='item'||!evGroups(e).some(g=>gKey(g)===key))return h;return h+`<div class="blk" style="margin-top:14px;text-align:center"><button class="btn sm dan" data-act="itdel" data-k="${esc(key)}">🗑️ Quitar de esta cobertura</button></div>`}
+function vItem0(e,key){
   const G=evGroups(e),i=G.findIndex(g=>gKey(g)===key);
   if(i<0){S.view='home';S.it=null;return vHome()}
   const g=G[i],ks=gKeys(g);
@@ -1531,14 +1539,14 @@ function vItem(e,key){
     const tabs=gs.length>1?`<div class="tabs">${gs.map(x=>{const dn=isDone(e,ck(x));return`<button class="btn sm ${x===sg?'on':''} ${dn?'dn':''}" data-act="evg" data-c="${cid}" data-g="${x}">${dn?'✓ ':''}Juego ${x+1}</button>`}).join('')}</div>`:'';
     const tk=takeChips(e,k);
     const jj=isJJ(c),pl=evPlays(e,c,k),gone=stOf(e,k)!=='todo';
-    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?(isEM(c)?`Adivina con emojis · ${jjOrd(c,sg).length}, del más fácil al más difícil`:`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`):`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
+    return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}${g.multi?' · Juego '+(sg+1):''}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?(isEM(c)?`Adivina con emojis · ${jjOrd(c,sg).length}, del más fácil al más difícil`:`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`):`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button>${jj?'':`<button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">${jj?'Jugar ▶':'Iniciar ▶'}</button></div>
     ${pl.length?`<div class="blk who"><h3>Quién jugó · para etiquetar</h3>${pl.map(x=>`<div class="wrow"><span><b>${esc(x.name&&!/^(instagram|tiktok)$/i.test(x.name)?x.name:'Crack')}</b><small>${x.ok!=null?x.ok+' de '+x.n:''}</small></span>${userBtns(x)}</div>`).join('')}</div>`:''}
-    ${gone?stBlk(e,k,'Estado'+(gs.length>1?' del Juego '+(sg+1):'')):''}
+    ${gone?stBlk(e,k,'Estado'+(g.multi?' del Juego '+(sg+1):'')):''}
     ${gone?`<details class="blk howd"><summary>Cómo se juega</summary><p class="frase2">«${esc(c.phrase)}»</p><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:`<div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
     <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`}
-    ${gone?'':stBlk(e,k,'Estado'+(gs.length>1?' del Juego '+(sg+1):''))}${tk&&!pl.length?`<div class="blk"><h3>Tomas</h3><div class="chips" style="margin:0">${tk}</div></div>`:''}${gone?'':whoBlk(e,g)}`;
+    ${gone?'':stBlk(e,k,'Estado'+(g.multi?' del Juego '+(sg+1):''))}${tk&&!pl.length?`<div class="blk"><h3>Tomas</h3><div class="chips" style="margin:0">${tk}</div></div>`:''}${gone?'':whoBlk(e,g)}`;
   }
   if(g.t==='e'){
     const p=enc(g.it.e),t=encTot(p.id),k=ks[0],pid=esc(p.id);
@@ -2271,6 +2279,10 @@ document.addEventListener('click',async e=>{
     case'home':S.view=S.it&&S.ev?'item':'home';S.cid=null;S.pid=null;render();scrollTo(0,0);break;
     case'item':S.it=t.dataset.k;S.view='item';render();scrollTo(0,0);break;
     case'evlist':S.it=null;S.view='home';render();scrollTo(0,0);break;
+    case'itdel':{const ev=evOf(S.ev),key=t.dataset.k;if(!ev)break;const g=evGroups(ev).find(x=>gKey(x)===key);if(!g||!confirmTap('itdel'+key,'Toca «Quitar» otra vez para sacarlo de esta cobertura'))break;
+      let ks;if(g.t==='r'){const gg=g.gs[0];ev.items=(ev.items||[]).filter(x=>!(x.t==='r'&&x.c===g.c&&x.g===gg));ks=['r:'+g.c+':'+gg]}else if(g.t==='e'){ev.items=(ev.items||[]).filter(x=>!(x.t==='e'&&x.e===g.it.e));ks=['e:'+g.it.e]}else{ev.items=(ev.items||[]).filter(x=>!(x.t==='v'&&x.id===g.it.id));ks=['v:'+g.it.id]}
+      ['done','st','lk','sale','dl','dr','dint','disc'].forEach(f=>{if(ev[f])ks.forEach(k=>delete ev[f][k])});if(ev.who)delete ev.who[key];
+      saveEv(ev);toast('Quitado de '+(ev.name||'la cobertura'));S.it=null;S.view='home';render();scrollTo(0,0);break}
     case'team':$('#ov').innerHTML='';S.view='team';S.it=null;render();scrollTo(0,0);break;
     case'who':S.who=t.dataset.w;render();break;
     case'fst':S.fst=t.dataset.f;render();break;
@@ -2457,11 +2469,11 @@ const avc=n=>{let h=0;for(const ch of norm(n))h=(h*31+ch.charCodeAt(0))>>>0;retu
 
 /* piezas = cada video que sale de una cobertura (cada juego de un reto, cada encuesta, cada video) */
 function pieces(e){const out=[];if(!e)return out;evGroups(e).forEach(G=>gKeys(G).forEach(k=>{let ico,title,kind;
-  if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name+(G.gs.length>1?' · Juego '+(+k.split(':').pop()+1):'');kind=MODE_SUB[c.mode]||'Reto del 100%'}
+  if(G.t==='r'){const c=cat(G.c);ico=icoOf(c,'⚽');title=c.name+(G.multi?' · Juego '+(G.gs[0]+1):'');kind=MODE_SUB[c.mode]||'Reto del 100%'}
   else if(G.t==='e'){const p=enc(G.it.e);ico=esc(p.emoji||'🗳️');title=p.name||p.t||p.q;kind='Encuesta'}
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';kind='Video'}
   const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&(st==='todo'||(st!=='pub'&&e.disc&&e.disc[k])))return;
-  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:(e.sale&&e.sale[k])||(G.t==='v'&&G.it.sale)||'',views:post?+((post.m||{}).views)||0:0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
+  out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:(e.sale&&e.sale[k])||(G.t==='v'&&G.it.sale)||'',views:post?(+((post.m||{}).views)||0)+xViews(e,post.id):0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
 function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
   const pend=e.closed?0:Math.max(0,Math.max(n,ready.length)-sent.length);
   return{P,ready,sent,rec,n,pend,sinf:Math.max(0,n-P.length),due:D.due||'',late:!!(D.due&&D.due<todayISO()&&pend>0)}}

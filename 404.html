@@ -24,8 +24,8 @@ html,body{margin:0;background:var(--bg);color:var(--navy);font:500 16px/1.4 var(
 .ev{border-radius:22px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,rgba(55,199,246,.35),transparent 55%),linear-gradient(155deg,#0E3A66 0%,#092747 55%,#061B33 100%);box-shadow:0 10px 28px rgba(9,39,71,.22)}
 .ev h1{margin:0;font:800 25px/1.12 var(--fh);letter-spacing:-.015em}
 .ev p{margin:6px 0 0;color:rgba(255,255,255,.82);font:500 14.5px/1.35 var(--fb)}
-.ev .st{display:flex;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
-.ev .st div{flex:1}.ev .st b{display:block;font:800 26px/1 var(--fh)}.ev .st small{display:block;margin-top:4px;color:rgba(255,255,255,.75);font:500 12.5px/1.2 var(--fb)}
+.ev .st{display:flex;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.ev .st div{flex:1}.ev .st b{display:block;font:800 24px/1 var(--fh)}.ev .st small{display:block;margin-top:4px;color:rgba(255,255,255,.75);font:500 12.5px/1.2 var(--fb)}
 .pipe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 4px}
 .pipe div{position:relative;padding:10px 8px;border-radius:14px;background:#fff;border:1px solid var(--ln);text-align:center}
 .pipe b{display:block;font:800 21px/1 var(--fh)}.pipe small{display:block;margin-top:3px;font:600 12px/1.15 var(--fb);color:var(--mut)}
@@ -84,21 +84,20 @@ function rangeTxt(a,b){if(!a)return'';const A=new Date(a+'T12:00:00'),B=new Date
 function draw(){
   const d=D,c=d.counts||{},t=d.totals||{};
   $('#live').className='live'+(d.closed?' off':'');$('#live').lastChild.textContent=d.closed?'FINALIZADO':'EN VIVO';
-  const nets=[];if(t.ig)nets.push('Instagram '+fN(t.ig));[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']].forEach(([k,l])=>{if(t.nets&&t.nets[k])nets.push(l+' '+fN(t.nets[k]))});
+  const nets=[];if(t.ig)nets.push('Instagram '+fN(t.ig));[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']].forEach(([k,l])=>{if(t.nets&&t.nets[k])nets.push(l+' '+fN(t.nets[k]))});if(t.stv)nets.push('Historias '+fN(t.stv));
   const posts=d.posts||[],next=d.next||[];
   
   $('#m').innerHTML=`<section class="ev"><h1>${esc(d.emoji?d.emoji+' ':'')}${esc(d.name)}</h1><p>${esc(d.info||rangeTxt(d.from,d.to))}</p>
-  <div class="st"><div><b>${fN(t.views)}</b><small>vistas${nets.length>1?' en '+nets.length+' redes':' en Instagram'}</small></div><div><b>${c.pub||0}</b><small>publicados</small></div><div><b>${fN(t.shares)}</b><small>veces compartido</small></div></div></section>
+  <div class="st"><div><b>${fN(t.views)}</b><small>vistas en total</small></div><div><b>${c.pub||0}</b><small>publicados</small></div>${t.stories?`<div><b>${t.stories}</b><small>historias</small></div>`:''}<div><b>${fN(t.shares)}</b><small>compartidos</small></div></div></section>
   ${d.closed&&d.top?`<section class="card top"><h2>🏆 El que más pegó</h2><p class="big">${fN(d.top.views)} vistas</p><div class="row"><span class="ic">▶️</span><a class="tx" href="${esc(d.top.link)}" target="_blank" rel="noopener"><b>${esc(d.top.cap||'Publicación')}</b><small>${esc(dia(d.top.ts))}${d.top.shares?' · compartido '+fN(d.top.shares)+' veces':''}</small></a>${d.top.dl?dlb(d.top.dl,d.top.cap):''}</div></section>
   <section class="card cta"><h2>¿Repetimos en tu próximo torneo?</h2><p>Toca y te escribimos para armarlo juntos.</p><button id="nxt">🏆 Quiero el siguiente torneo</button><p class="msg" id="nms"></p></section>`:''}
   ${d.closed?'':`<div class="pipe"><div style="--c:#FFCB50"><b>${c.grab||0}</b><small>En edición</small></div><div style="--c:#37C7F6"><b>${c.ed||0}</b><small>Listos para salir</small></div><div style="--c:#22C55E"><b>${c.pub||0}</b><small>Publicados</small></div></div>`}
   <section class="card"><h2>${d.closed?'Lo que publicamos':'Ya publicado'}</h2>${nets.length>1?`<p class="sub">${esc(nets.join(' · '))}</p>`:''}${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?dlb(p.dl,p.cap):''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
   ${next.length?`<section class="card"><h2>${d.closed?'Material extra':'Lo que viene'}</h2>${next.map(x=>`<div class="row"><span class="ic">${x.st==='ed'?'🎬':x.st==='grab'?'✂️':'📅'}</span><span class="tx"><b>${esc(x.title)}</b><small>${x.sale?esc(sale(x.sale)):x.st==='ed'?'Editado, por publicar':'Grabado, lo estamos editando'}</small></span>${x.dl?dlb(x.dl,x.title):`<span class="pill ${x.st==='ed'?'p-e':x.st==='grab'?'p-g':'p-t'}">${x.st==='ed'?'Listo':x.st==='grab'?'En edición':'Por grabar'}</span>`}</div>`).join('')}</section>`:''}
   <section class="card"><h2>Buzón de ideas</h2><p class="sub">¿Una idea, un pedido o un momento que no nos podemos perder? Déjalo aquí y nos llega directo.</p>
-  <div class="f"><input id="nm" placeholder="Tu nombre" maxlength="60" autocomplete="name"><textarea id="tx" placeholder="Escribe tu idea o pedido" maxlength="1500"></textarea><button id="snd">Enviar</button><p class="msg" id="ms"></p></div>
+  <div class="f"><textarea id="tx" placeholder="Escribe tu idea o pedido" maxlength="1500"></textarea><button id="snd">Enviar</button><p class="msg" id="ms"></p></div>
   ${(d.sugs||[]).length?`<div style="padding-bottom:8px">${d.sugs.map(s=>`<div class="sg"><b>${esc(s.name||'Organizador')}</b> <small>· ${esc(dia(s.at))} ${esc(hora(s.at))}</small><p>${esc(s.text)}</p></div>`).join('')}</div>`:''}</section>
   <p class="upd">Actualizado ${esc(hora(d.at))}</p>`;
-  try{const n=localStorage.getItem('pc_nm');if(n)$('#nm').value=n}catch(e){}
   $('#snd').onclick=send;const nb=$('#nxt');if(nb)nb.onclick=nextT;
 }
 async function load(){
@@ -124,11 +123,10 @@ async function saveBlob(f,b){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(b){e.preventDefault();dlVideo(b)}});
 async function nextT(){const b=$('#nxt'),m=$('#nms');b.disabled=true;try{const name=(($('#nm')||{}).value||'').trim();const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:T,s:SL,name,kind:'next',text:'Quiero que cubran nuestro siguiente torneo 🏆'})});if(!r.ok)throw 0;m.className='msg ok';m.textContent='¡Listo! Te escribimos muy pronto 🩵';b.textContent='✓ Enviado'}catch(e){b.disabled=false;m.className='msg er';m.textContent='No se pudo enviar. Escríbenos al WhatsApp.'}}
 async function send(){
-  if(sending)return;const name=$('#nm').value.trim(),text=$('#tx').value.trim(),ms=$('#ms');
+  if(sending)return;const name='',text=$('#tx').value.trim(),ms=$('#ms');
   if(text.length<3){ms.className='msg er';ms.textContent='Escribe tu idea o pedido.';return}
   sending=true;$('#snd').disabled=true;ms.textContent='';
   try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:T,s:SL,name,text})});const j=await r.json();if(!r.ok)throw new Error(j.error||'No se pudo enviar');
-    try{localStorage.setItem('pc_nm',name)}catch(e){}
     (D.sugs=D.sugs||[]).unshift({name,text,at:new Date().toISOString()});draw();$('#ms').className='msg ok';$('#ms').textContent='¡Recibido! Gracias 🩵';}
   catch(e){ms.className='msg er';ms.textContent=e.message||'No se pudo enviar. Intenta otra vez.'}
   finally{sending=false;const b=$('#snd');if(b)b.disabled=false}
