@@ -1542,7 +1542,7 @@ function vItem0(e,key){
     return top+`<section class="ihd"><div class="em">${icoOf(c,'⚽')}</div><p class="kick">${esc(c.name)}${g.multi?' · Juego '+(sg+1):''}</p><h1>${esc(c.hook||c.name)}</h1><p class="inf">${jj?(isEM(c)?`Adivina con emojis · ${jjOrd(c,sg).length}, del más fácil al más difícil`:`¿Jugaron juntos? · ${jjOrd(c,sg).length} preguntas, de la más fácil a la más difícil`):`${MODE_TXT[c.mode]||'Reto del 100%'} · 10 niveles, del más fácil (100%) al más difícil (10%)`}</p></section>
     ${tabs}<div class="chips" style="justify-content:center">${statusChips(c,sg)}</div>
     <div class="cbtn" style="margin-top:12px">${S.lock?'':`<button class="btn" data-act="prep" data-c="${cid}" data-g="${sg}">Preparar</button>${jj?'':`<button class="btn" data-act="placas" data-c="${cid}" data-g="${sg}">Placas</button>`}`}<button class="btn pri${S.lock?' wide':''}" data-act="start" data-c="${cid}" data-g="${sg}">${jj?'Jugar ▶':'Iniciar ▶'}</button></div>
-    ${pl.length?`<div class="blk who"><h3>Quién jugó · para etiquetar</h3>${pl.map(x=>`<div class="wrow"><span><b>${esc(x.name&&!/^(instagram|tiktok)$/i.test(x.name)?x.name:'Crack')}</b><small>${x.ok!=null?x.ok+' de '+x.n:''}</small></span>${userBtns(x)}</div>`).join('')}</div>`:''}
+    ${true?`<div class="blk who"><h3>Quién jugó · para etiquetar</h3>${pl.map(x=>`<div class="wrow"><span><b>${esc(x.name&&!/^(instagram|tiktok)$/i.test(x.name)?x.name:'Crack')}</b><small>${x.ok!=null?x.ok+' de '+x.n:''}</small></span>${(x.tt||x.ig||x.user)?userBtns(x):(`<button class="btn sm" data-act="plyed" data-c="${cid}" data-g="${sg}" data-p="${esc(x.id)}">＋ Usuario</button>`)}</div>`).join('')}<button class="btn sm" style="width:100%;margin-top:8px" data-act="plyed" data-c="${cid}" data-g="${sg}" data-p="">＋ Agregar quién jugó</button></div>`:''}
     ${gone?stBlk(e,k,'Estado'+(g.multi?' del Juego '+(sg+1):'')):''}
     ${gone?`<details class="blk howd"><summary>Cómo se juega</summary><p class="frase2">«${esc(c.phrase)}»</p><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:`<div class="blk"><h3>Lo que dices al inicio</h3><p class="frase2">«${esc(c.phrase)}»</p></div>
     <div class="blk"><h3>Cómo se graba</h3><ol>${stepsFor(c.mode).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`}
@@ -1704,6 +1704,24 @@ function openVidEdit(e,id){
   <label class="fld"><span>Link (opcional)</span><input class="in" id="vu" value="${esc(it&&it.url||'')}" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <div class="brow" style="margin-top:12px">${it?`<button class="btn sm dan" data-act="vdel" data-v="${esc(it.id)}">Eliminar</button>`:''}<button class="btn pri" style="flex:1" data-act="vsave" data-v="${esc(it?it.id:'')}">${it?'Guardar':'Agregar al evento'}</button></div></div></div>`;
 }
+function openPlay(cid,g,pid){const c=cat(cid);if(!c)return;const p=pid?(c.plays||[]).find(x=>x.id===pid):null;
+  $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>${p?'Usuario para etiquetar':'Quién jugó'}</h3>
+  <p class="hint" style="text-align:left">Para etiquetarlo o invitarlo a colaborar cuando salga el video.</p>
+  <label class="fld"><span>Nombre</span><input class="in" id="pn" value="${esc(p&&p.name||'')}" placeholder="Ej. Mateo" autocomplete="off"></label>
+  <label class="fld"><span>TikTok (opcional)</span><input class="in" id="pt" value="${esc(p&&(p.tt||'')||'')}" placeholder="@usuario" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="fld"><span>Instagram (opcional)</span><input class="in" id="pi" value="${esc(p&&(p.ig||'')||'')}" placeholder="@usuario" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div class="brow" style="margin-top:12px"><button class="btn pri" style="flex:1" data-act="plysave" data-c="${esc(cid)}" data-g="${g}" data-p="${esc(pid||'')}">Guardar</button></div></div></div>`;
+  setTimeout(()=>{const i=$(p?'#pt':'#pn');if(i)i.focus()},50)}
+function savePlay(cid,g,pid){const c=cat(cid),e=evOf(S.ev);if(!c||!e)return;
+  const N=(($('#pn')||{}).value||'').trim(),TT=cleanU(($('#pt')||{}).value),IG=cleanU(($('#pi')||{}).value);
+  if(!N&&!TT&&!IG){toast('Escribe el nombre o un usuario');return}
+  c.plays=c.plays||[];let p=pid?c.plays.find(x=>x.id===pid):null;
+  if(!p){p={id:uid(),at:Date.now(),g:+g||0};c.plays.unshift(p)}
+  Object.assign(p,{name:N||p.name||'',tt:TT,ig:IG,user:TT||IG,net:TT?'tt':'ig',by:(S.me&&S.me.name)||''});save(c);
+  const k='r:'+c.id+':'+(+g||0);let t=S.takes.find(x=>x.id===p.id);
+  if(!t){t={id:p.id,ev:e.id,k,at:Date.now(),r:'',note:''};S.takes.push(t)}
+  t.note=[p.name,TT?'TikTok @'+TT:'',IG?'IG @'+IG:''].filter(Boolean).join(' · ');saveTake(t);
+  closeSheet();toast('Guardado');render()}
 function saveVid(id){
   const e=evOf(S.ev);if(!e)return;const T=(($('#vt')||{}).value||'').trim(),D=(($('#vd')||{}).value||'').trim(),U=(($('#vu')||{}).value||'').trim();
   if(!T&&!D&&!U){toast('Escribe al menos el título');return}
@@ -2363,6 +2381,8 @@ document.addEventListener('click',async e=>{
     case'evvid':{const ev=evOf(S.ev);if(ev)openVidEdit(ev,null);break}
     case'vedit':{const ev=evOf(S.ev);if(ev)openVidEdit(ev,t.dataset.v);break}
     case'vsave':saveVid(t.dataset.v);break;
+    case'plyed':openPlay(t.dataset.c,t.dataset.g,t.dataset.p);break;
+    case'plysave':savePlay(t.dataset.c,t.dataset.g,t.dataset.p);break;
     case'vdel':{const ev=evOf(S.ev),id=t.dataset.v;if(ev&&confirmTap('vdel'+id,'Toca «Eliminar» otra vez para quitar este video del evento')){ev.items=(ev.items||[]).filter(x=>!(x.t==='v'&&x.id===id));if(ev.done)delete ev.done['v:'+id];saveEv(ev);const tk=S.takes.find(x=>x.id===itemTid(ev,'v:'+id));if(tk){S.takes=S.takes.filter(x=>x!==tk);delDoc('t',tk.id)}closeSheet()}break}
     case'irate':{const ev=evOf(S.ev);if(!ev)break;const k2=t.dataset.k,id=itemTid(ev,k2);let tk=S.takes.find(x=>x.id===id);if(!tk){tk={id,ev:ev.id,k:k2,at:Date.now(),r:'',note:'',one:true};S.takes.push(tk)}tk.r=tk.r===t.dataset.r?'':t.dataset.r;saveTake(tk);markDone(tk);render();break}
     case'take':openTake(t.dataset.t);break;
