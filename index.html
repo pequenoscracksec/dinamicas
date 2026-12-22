@@ -2494,7 +2494,7 @@ function pieces(e){const out=[];if(!e)return out;evGroups(e).forEach(G=>gKeys(G)
   else{ico=esc(G.it.emoji||'🎬');title=G.it.title||'Video';kind='Video'}
   const st=stOf(e,k),pid=e.lk&&e.lk[k],post=pid?igPost(e,pid):null;if(e.closed&&(st==='todo'||(st!=='pub'&&e.disc&&e.disc[k])))return;
   out.push({e,G,k,ico,title,kind,st,post,res:!!e.closed&&st!=='pub',sale:(e.sale&&e.sale[k])||(G.t==='v'&&G.it.sale)||'',views:post?(+((post.m||{}).views)||0)+xViews(e,post.id):0,int:!!(e.dint&&e.dint[k]),dl:(e.dl&&e.dl[k]&&e.dl[k].s)||'',dr:(e.dr&&e.dr[k])||''})}));return out}
-function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
+function deal(e){const D=e.deal||{},P=pieces(e).filter(p=>!p.int&&!isBonus(p)),ready=P.filter(p=>p.st==='ed'||p.st==='pub'),sent=P.filter(p=>p.dl==='env'||p.dl==='rec'),rec=P.filter(p=>p.dl==='rec'),n=+D.n||0;
   const pend=e.closed?0:Math.max(0,Math.max(n,ready.length)-sent.length);
   return{P,ready,sent,rec,n,pend,sinf:Math.max(0,n-P.length),due:D.due||'',late:!!(D.due&&D.due<todayISO()&&pend>0)}}
 const DLL={'':'Por entregar',env:'Enviado',rec:'Recibido'},DLC={'':'pe',env:'env',rec:'rec2'};
@@ -2550,7 +2550,7 @@ function vEnt(){const id=S.eev,e=id&&evOf(id);
     return ptop('Entregas',null)+chips+`<div class="stats3"><div><b>${tot.p}</b><small>Por entregar</small></div><div><b>${tot.s}</b><small>Enviados</small></div><div><b>${tot.r}</b><small>Recibidos</small></div></div>
     <div class="card"><h3>Entregas por torneo</h3>${L.map(([x,d])=>`<button class="crow" data-act="eev" data-e="${esc(x.id)}"><span class="cth">${icoOf(x,'🏆')}</span><span class="pt"><b>${esc(x.name)}</b><small>${d.n?`${d.sent.length} de ${d.n} videos enviados`:`${d.sent.length} enviados · falta el acuerdo`}</small>${dbar(d)}</span><span class="cr">${d.late?'<span class="pill late">Vencida</span>':d.pend?`<span class="pill wa">${d.pend} por entregar</span>`:d.n||d.sent.length?'<span class="pill ok">Al día</span>':'<span class="pill sd">Sin videos</span>'}</span></button>`).join('')||'<p class="hint">Todavía no hay coberturas.</p>'}</div>`}
   const d=deal(e),D=e.deal||{};
-  const dealTxt=d.n?`${D.plan&&D.plan!=='med'?PLANL[D.plan]+' · ':''}${d.n} videos acordados`:'Sin acuerdo todavía';
+  const dealTxt=d.n?`${D.plan&&D.plan!=='med'?PLANL[D.plan]+' · ':''}${d.n} videos${D.price?' · $'+D.price+(D.paid?' pagado':' por cobrar'):''}`:'Sin acuerdo todavía';
   const note=d.late?`<p class="dnote late">Se pasó la fecha de entrega (${esc(dShort(d.due))}) y faltan ${d.pend}.</p>`:d.due?`<p class="dnote">Entrega hasta el ${esc(dShort(d.due))}${d.sinf?` · faltan ${d.sinf} videos por registrar en la cobertura`:''}.</p>`:d.sinf?`<p class="dnote">Faltan ${d.sinf} videos por registrar en la cobertura.</p>`:'';
   const P=pieces(e);
   return ptop(e.name,null)+chips+`<div class="card"><div class="deal"><span><b>${esc(dealTxt)}</b><small>${esc(D.org?'Para '+D.org:'Organizador sin registrar')}</small></span><button class="btn sm" data-act="dedit">${d.n?'Editar acuerdo':'Definir acuerdo'}</button></div>${dbar(d)}${note}
@@ -2561,7 +2561,10 @@ function vEnt(){const id=S.eev,e=id&&evOf(id);
 function vTasks(){const f=S.tf||'p',A=tasksAll(),L=A.filter(x=>f==='a'?true:f==='c'?x.done:!x.done).sort(tSort);
   return ptop('Próximos pasos',A.filter(x=>!x.done).length,'+ Nuevo paso','tnew')+`<div class="card"><div class="ptabs">${[['p','Pendientes'],['c','Completadas'],['a','Todas']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="tf" data-f="${k}">${l}<em>${k==='a'?A.length:A.filter(x=>k==='c'?x.done:!x.done).length}</em></button>`).join('')}</div>${L.length?L.map(tRow).join(''):'<p class="hint">Nada por aquí.</p>'}</div>`}
 const PVIEWS={inicio:vInicio,cob:vCob,cont:vCont,ent:vEnt,tasks:vTasks};
-const PLAN={tit:5,cap:7,cra:10},PLANL={tit:'Titular',cap:'Capitán',cra:'Crack',med:'A medida'};
+/* por jornada, según el flyer vigente */
+const PLAN={tit:4,cap:7,cra:10},PLANL={tit:'Titular',cap:'Capitán',cra:'Crack',med:'A medida'},PLANP={tit:50,cap:95,cra:150},PLAND={tit:30,cap:20,cra:10};
+const evDays=e=>{const a=evFrom(e),b=evTo(e)||a;if(!a)return 1;return Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1)};
+const isBonus=p=>p.G&&p.G.t==='v'&&(/^v(aviso|resumen)/.test(String(p.G.it.id||''))||/^(aviso|resumen)/i.test(String(p.G.it.title||'')));
 
 function navTab(){const v=S.view;if(v==='inicio'||v==='tasks')return'inicio';if(v==='cob')return'cob';if(v==='cont')return'cont';if(v==='ent')return'ent';
   if(v==='home'||v==='item'||v==='sum'||v==='takes')return S.ev?'cob':'din';return'din'}
@@ -2571,10 +2574,11 @@ function bindPanel(){
 }
 
 /* ---------- entregas: hojas ---------- */
-function openDeal(e){const D=e.deal||{};S.ddraft=Object.assign({plan:'',n:'',due:'',org:''},D);
+function openDeal(e){const D=e.deal||{};S.ddraft=Object.assign({plan:'',n:'',due:'',org:'',price:'',paid:false},D);S.ddraft.ev=e.id;
   $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>Acuerdo · ${esc(e.name)}</h3>
-  <div class="fld"><span>Plan</span><div class="seg">${Object.keys(PLANL).map(k=>`<button class="btn ${D.plan===k?'on':''}" data-act="dplan" data-p="${k}">${PLANL[k]}${PLAN[k]?' · '+PLAN[k]:''}</button>`).join('')}</div></div>
+  <div class="fld"><span>Plan</span><div class="seg">${Object.keys(PLANL).map(k=>`<button class="btn ${D.plan===k?'on':''}" data-act="dplan" data-p="${k}">${PLANL[k]}${PLAN[k]?' · '+PLAN[k]*evDays(e):''}</button>`).join('')}</div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Videos acordados</span><input class="in" id="dn" type="number" inputmode="numeric" min="0" value="${esc(D.n||'')}" ${D.plan&&D.plan!=='med'?'readonly':''}></label><label class="fld"><span>Entregar hasta</span><input class="in" id="ddue" type="date" value="${esc(D.due||'')}"></label></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><label class="fld"><span>Valor ($)</span><input class="in" id="dpr" type="number" inputmode="decimal" min="0" value="${esc(D.price||'')}"></label><label class="tlvm" style="margin-bottom:12px"><input type="checkbox" id="dpaid" ${D.paid?'checked':''}> Ya pagó</label></div>
   <label class="fld"><span>Organizador (a quién se entrega)</span><input class="in" id="dorg" value="${esc(D.org||'')}" placeholder="Ej. Carlos de SportGroup" autocapitalize="words"></label>
   <button class="btn pri" style="width:100%;margin-top:12px" data-act="dsave">Guardar</button></div></div>`}
 function openPiece(e,k){const p=pieces(e).find(x=>x.k===k);if(!p)return;
@@ -2645,8 +2649,8 @@ function pAct(a,t){
     case'cnew2':{S.ev=t.dataset.e;S.uiSaved=true;saveUI();S.view='home';S.it=null;$('#ov').innerHTML='';render();scrollTo(0,0);openAddMenu();return true}
     case'eev':S.eev=t.dataset.e||'';render();scrollTo(0,0);return true;
     case'dedit':{const e=evOf(S.eev);if(e)openDeal(e);return true}
-    case'dplan':{const p=t.dataset.p,d=S.ddraft;d.plan=d.plan===p?'':p;t.parentNode.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.p===d.plan));const n=$('#dn');if(n){if(PLAN[d.plan]){n.value=PLAN[d.plan];n.readOnly=true}else n.readOnly=false}return true}
-    case'dsave':{const e=evOf(S.eev);if(!e)return true;const d=S.ddraft||{};d.n=Math.max(0,parseInt(($('#dn')||{}).value,10)||0)||'';d.due=($('#ddue')||{}).value||'';d.org=(($('#dorg')||{}).value||'').trim();e.deal={plan:d.plan||'',n:d.n,due:d.due,org:d.org};saveEv(e);closeSheet();render();toast('Acuerdo guardado');return true}
+    case'dplan':{const p=t.dataset.p,d=S.ddraft;d.plan=d.plan===p?'':p;t.parentNode.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.p===d.plan));const n=$('#dn'),ev=evOf(d.ev||S.eev);if(n){if(PLAN[d.plan]){n.value=PLAN[d.plan]*evDays(ev);n.readOnly=true}else n.readOnly=false}if(ev&&PLAND[d.plan]){const du=$('#ddue');if(du)du.value=addDays(evTo(ev)||evFrom(ev)||todayISO(),PLAND[d.plan]);const pr=$('#dpr');if(pr&&!pr.value)pr.value=PLANP[d.plan]*evDays(ev)}return true}
+    case'dsave':{const e=evOf(S.eev);if(!e)return true;const d=S.ddraft||{};d.n=Math.max(0,parseInt(($('#dn')||{}).value,10)||0)||'';d.due=($('#ddue')||{}).value||'';d.org=(($('#dorg')||{}).value||'').trim();e.deal={plan:d.plan||'',n:d.n,due:d.due,org:d.org,price:+(($('#dpr')||{}).value)||'',paid:!!(($('#dpaid')||{}).checked)};saveEv(e);closeSheet();render();toast('Acuerdo guardado');return true}
     case'dpc':{const e=evOf(t.dataset.e);if(e)openPiece(e,t.dataset.k);return true}
     case'dset':{const e=evOf(t.dataset.e);if(!e)return true;const k=t.dataset.k,s2=t.dataset.s;e.dl=Object.assign({},e.dl);if(!s2)delete e.dl[k];else e.dl[k]={s:s2,at:new Date().toISOString()};saveEv(e);openPiece(e,k);render();return true}
     case'dprep':{const e=evOf(S.eev);if(e)openPrep(e);return true}

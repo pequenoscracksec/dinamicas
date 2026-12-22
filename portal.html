@@ -58,6 +58,10 @@ button:disabled{opacity:.55}
 .upd{margin:10px 2px 0;color:var(--mut);font-size:12.5px;text-align:right}
 .empty{padding:28px 6px;text-align:center;color:var(--mut)}
 .sk{height:120px;border-radius:22px;background:linear-gradient(90deg,#eee 0,#f6f6f6 50%,#eee 100%);background-size:200% 100%;animation:s 1.2s infinite}@keyframes s{to{background-position:-200% 0}}
+.plan{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px rgba(9,39,71,.08)}
+.plan b{display:block;font:800 16px/1.25 var(--fh);color:#092747}.plan small{display:block;font:500 13px/1.35 var(--fb);color:#64748B;margin-top:2px}
+.plan .pay{text-align:right;flex:none}.plan .pay b{font-size:20px}.plan .pay small{color:#B45309;font-weight:700}.plan .pay.ok small{color:#15803D}
+.pipe b i{font-style:normal;font-size:.55em;color:#94A3B8;margin-left:2px}
 </style>
 </head>
 <body>
@@ -91,7 +95,9 @@ function draw(){
   <div class="st"><div><b>${fN(t.views)}</b><small>vistas en total</small></div><div><b>${c.pub||0}</b><small>publicados</small></div>${t.stories?`<div><b>${t.stories}</b><small>historias</small></div>`:''}<div><b>${fN(t.shares)}</b><small>compartidos</small></div></div></section>
   ${d.closed&&d.top?`<section class="card top"><h2>🏆 El que más pegó</h2><p class="big">${fN(d.top.views)} vistas</p><div class="row"><span class="ic">▶️</span><a class="tx" href="${esc(d.top.link)}" target="_blank" rel="noopener"><b>${esc(d.top.cap||'Publicación')}</b><small>${esc(dia(d.top.ts))}${d.top.shares?' · compartido '+fN(d.top.shares)+' veces':''}</small></a>${d.top.dl?dlb(d.top.dl,d.top.cap):''}</div></section>
   <section class="card cta"><h2>¿Repetimos en tu próximo torneo?</h2><p>Toca y te escribimos para armarlo juntos.</p><button id="nxt">🏆 Quiero el siguiente torneo</button><p class="msg" id="nms"></p></section>`:''}
-  ${d.closed?'':`<div class="pipe"><div style="--c:#FFCB50"><b>${c.grab||0}</b><small>En edición</small></div><div style="--c:#37C7F6"><b>${c.ed||0}</b><small>Listos para salir</small></div><div style="--c:#22C55E"><b>${c.pub||0}</b><small>Publicados</small></div></div>`}
+  ${(()=>{const L=d.deal,P=L&&L.n?(d.pc||c):c,of=L&&L.n?`<i>/${L.n}</i>`:'';
+    const plan=L?`<div class="plan"><div><b>Plan ${esc(L.plan||'a medida')}${L.n?' · '+L.n+' videos':''}</b><small>${(d.pc&&d.pc.extra)?'+ aviso y resúmenes incluidos · ':''}${L.due?'Publicados hasta el '+esc(new Date(L.due+'T12:00:00').toLocaleDateString('es-EC',{day:'numeric',month:'long'})):''}</small></div>${L.price?`<div class="pay ${L.paid?'ok':''}"><b>$${L.price}</b><small>${L.paid?'Pagado':'Pendiente de pago'}</small></div>`:''}</div>`:'';
+    return plan+(d.closed?'':`<div class="pipe"><div style="--c:#FFCB50"><b>${P.grab||0}${of}</b><small>En edición</small></div><div style="--c:#37C7F6"><b>${P.ed||0}${of}</b><small>Listos para salir</small></div><div style="--c:#22C55E"><b>${P.pub||0}${of}</b><small>Publicados</small></div></div>`)})()}
   <section class="card"><h2>${d.closed?'Lo que publicamos':'Ya publicado'}</h2>${nets.length>1?`<p class="sub">${esc(nets.join(' · '))}</p>`:''}${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?dlb(p.dl,p.cap):''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
   ${next.length?`<section class="card"><h2>${d.closed?'Material extra':'Lo que viene'}</h2>${next.map(x=>`<div class="row"><span class="ic">${x.st==='ed'?'🎬':x.st==='grab'?'✂️':'📅'}</span><span class="tx"><b>${esc(x.title)}</b><small>${x.sale?esc(sale(x.sale)):x.st==='ed'?'Editado, por publicar':'Grabado, lo estamos editando'}</small></span>${x.dl?dlb(x.dl,x.title):`<span class="pill ${x.st==='ed'?'p-e':x.st==='grab'?'p-g':'p-t'}">${x.st==='ed'?'Listo':x.st==='grab'?'En edición':'Por grabar'}</span>`}</div>`).join('')}</section>`:''}
   <section class="card"><h2>Buzón de ideas</h2><p class="sub">¿Una idea, un pedido o un momento que no nos podemos perder? Déjalo aquí y nos llega directo.</p>
