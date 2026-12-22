@@ -1337,7 +1337,7 @@ function netTot(e,T){
   const SO=stoFor(e);
   const L=NETS.filter(([k])=>N[k]&&(+N[k].v||0)>0);
   const ats=L.map(([k])=>N[k].at).filter(Boolean).sort((a,b)=>isoMs(a)-isoMs(b));
-  return{N,so:SO,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+SO.v+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
+  return{N,so:SO,has:L.length>0,cnt:L.length+(T.views>0?1:0),v:T.views+L.reduce((s,[k])=>s+(+N[k].v||0),0),sh:T.shares+L.reduce((s,[k])=>s+(+N[k].sh||0),0),at:ats[0]||''};
 }
 function igTot(P){const t={views:0,reach:0,inter:0,likes:0,comments:0,shares:0,saved:0};P.forEach(p=>{const m=p.m||{};t.views+=+m.views||0;t.reach+=+m.reach||0;t.inter+=+m.total_interactions||0;t.likes+=+m.likes||0;t.comments+=+m.comments||0;t.shares+=+m.shares||0;t.saved+=+m.saved||0});return t}
 const dDay=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('es-EC',{weekday:'short',day:'numeric'}).replace(/\./g,'')};
