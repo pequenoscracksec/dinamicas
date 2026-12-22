@@ -25,7 +25,7 @@ html,body{margin:0;background:var(--bg);color:var(--navy);font:500 16px/1.4 var(
 .ev h1{margin:0;font:800 25px/1.12 var(--fh);letter-spacing:-.015em}
 .ev p{margin:6px 0 0;color:rgba(255,255,255,.82);font:500 14.5px/1.35 var(--fb)}
 .ev .st{display:flex;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
-.ev .st div{flex:1}.ev .st b{display:block;font:800 24px/1 var(--fh)}.ev .st small{display:block;margin-top:4px;color:rgba(255,255,255,.75);font:500 12.5px/1.2 var(--fb)}
+.ev .st{gap:6px}.ev .st div{flex:1 1 0;min-width:0}.ev .st div:first-child{flex:0 0 auto;margin-right:8px}.ev .st b{display:block;font:800 21px/1.1 var(--fh);white-space:nowrap}.ev .st div:first-child b{font-size:27px;line-height:.95}.ev .st div+div small{font-size:10.5px;letter-spacing:-.01em}.ev .st small{display:block;margin-top:4px;color:rgba(255,255,255,.75);font:500 12.5px/1.2 var(--fb)}
 .pipe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 4px}
 .pipe div{position:relative;padding:10px 8px;border-radius:14px;background:#fff;border:1px solid var(--ln);text-align:center}
 .pipe b{display:block;font:800 21px/1 var(--fh)}.pipe small{display:block;margin-top:3px;font:600 12px/1.15 var(--fb);color:var(--mut)}
@@ -65,13 +65,15 @@ button:disabled{opacity:.55}
 .plan .pay a{display:block;font:700 12.5px/1.4 var(--fb);color:#1E86C0;text-decoration:none;margin-top:1px}
 .ev h1{display:flex;align-items:center;gap:12px}.ev h1 .nm{flex:0 1 auto}.ev h1 .ln{white-space:nowrap}.ev h1 .cl{height:2.24em;width:auto;max-width:34%;object-fit:contain;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}.ev.haslogo .em{display:none}
 .pipe b i{font-style:normal;font-size:.55em;color:#94A3B8;margin-left:2px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.hrow .nets{display:flex;gap:6px;flex:none}.hrow .nets svg{width:22px;height:22px;display:block}
+.ev h1 .cl{order:0}
 </style>
 </head>
 <body>
 <div class="w">
   <header class="hd"><img src="/pcec.png" alt=""><b>Pequeños Cracks EC</b><span class="live" id="live"><i></i>EN VIVO</span></header>
   <main id="m"><div class="sk"></div></main>
-  <p class="ft">¿Algo urgente? Escríbenos al <a href="https://wa.me/593998673761" target="_blank" rel="noopener">WhatsApp 099 867 3761</a><br>Donde el fútbol se vive como debe ser 🩵</p>
+  <p class="ft">¿Algo urgente? Escríbenos al <a id="wa" href="https://wa.me/593998673761" target="_blank" rel="noopener">WhatsApp 099 867 3761</a><br>Donde el fútbol se vive como debe ser 🩵</p>
 </div>
 <script>
 const API='https://pkgxbwhbvdrhywknwnbp.supabase.co/functions/v1/portal';
@@ -86,17 +88,22 @@ const dia=iso=>{const d=new Date(iso);if(isNaN(d))return'';return d.getDate()+' 
 const hora=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'})};
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
 function saleSt(v,st){const d=new Date(String(v).slice(0,10)+'T12:00:00'),n=new Date();n.setHours(0,0,0,0);if(!isNaN(d)&&d<n)return st==='ed'?'Listo, sale en estos días':st==='grab'?'Lo estamos editando':'Por grabar';return sale(v)}
+const NETS='<svg viewBox="0 0 24 24" aria-label="TikTok"><rect width="24" height="24" rx="6" fill="#000"/><path d="M14.2 5c.3 1.9 1.4 3 3.3 3.2v2.3c-1.2 0-2.3-.3-3.3-.9v4.6a4 4 0 1 1-4-4c.2 0 .5 0 .7.1v2.4a1.7 1.7 0 1 0 1 1.5V5h2.3z" fill="#25F4EE" transform="translate(-.6 -.4)"/><path d="M14.2 5c.3 1.9 1.4 3 3.3 3.2v2.3c-1.2 0-2.3-.3-3.3-.9v4.6a4 4 0 1 1-4-4c.2 0 .5 0 .7.1v2.4a1.7 1.7 0 1 0 1 1.5V5h2.3z" fill="#FE2C55" transform="translate(.6 .4)"/><path d="M14.2 5c.3 1.9 1.4 3 3.3 3.2v2.3c-1.2 0-2.3-.3-3.3-.9v4.6a4 4 0 1 1-4-4c.2 0 .5 0 .7.1v2.4a1.7 1.7 0 1 0 1 1.5V5h2.3z" fill="#fff"/></svg>'
+ +'<svg viewBox="0 0 24 24" aria-label="Instagram"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".65" stop-color="#D62976"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#igg)"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="15.9" cy="8.1" r="1" fill="#fff"/></svg>'
+ +'<svg viewBox="0 0 24 24" aria-label="Facebook"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13.3 19.5v-6h2l.3-2.4h-2.3V9.6c0-.7.2-1.1 1.2-1.1h1.2V6.3c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.8h-2v2.4h2v6h2.4z" fill="#fff"/></svg>'
+ +'<svg viewBox="0 0 24 24" aria-label="YouTube"><rect y="4" width="24" height="16" rx="5" fill="#FF0000"/><path d="M10 8.6v6.8l5.8-3.4z" fill="#fff"/></svg>';
 function two(n){const w=String(n||'').trim().split(/\s+/);if(w.length<3)return esc(n);let b=1,bm=1e9;for(let i=1;i<w.length;i++){const m=Math.max(w.slice(0,i).join(' ').length,w.slice(i).join(' ').length);if(m<bm){bm=m;b=i}}return`<span class="ln">${esc(w.slice(0,b).join(' '))}</span><br><span class="ln">${esc(w.slice(b).join(' '))}</span>`}
 function sale(v){const d=new Date(String(v).slice(0,10)+'T12:00:00');if(isNaN(d))return'';const n=new Date(),m=new Date();m.setDate(m.getDate()+1);return'Sale '+(sameDay(d,n)?'hoy':sameDay(d,m)?'mañana':d.toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'short'}).replace(/\./g,''))}
 let D=null,sending=false;
 function rangeTxt(a,b){if(!a)return'';const A=new Date(a+'T12:00:00'),B=new Date((b||a)+'T12:00:00');return a===(b||a)?A.getDate()+' '+MES[A.getMonth()]:A.getDate()+(A.getMonth()===B.getMonth()?'':' '+MES[A.getMonth()])+'–'+B.getDate()+' '+MES[B.getMonth()]}
 function draw(){
   const d=D,c=d.counts||{},t=d.totals||{};
+  const wl=$('#wa');if(wl)wl.href='https://wa.me/593998673761?text='+encodeURIComponent('Hola Pequeños Cracks🩵 te escribo desde el link en vivo de '+(d.name||'mi torneo')+'. ');
   $('#live').className='live'+(d.closed?' off':'');$('#live').lastChild.textContent=d.closed?'FINALIZADO':'EN VIVO';
   const nets=[];if(t.ig)nets.push('Instagram '+fN(t.ig));[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']].forEach(([k,l])=>{if(t.nets&&t.nets[k])nets.push(l+' '+fN(t.nets[k]))});if(t.stv)nets.push('Historias '+fN(t.stv));
   const posts=d.posts||[],next=d.next||[];
   
-  $('#m').innerHTML=`<section class="ev"><h1><span class="nm"><i class="em">${esc(d.emoji?d.emoji+' ':'')}</i>${two(d.name)}</span><img class="cl" src="/logos/${esc(SL)}.png" alt="" onload="this.closest('.ev').classList.add('haslogo')" onerror="this.remove()"></h1><p>${esc(d.info||rangeTxt(d.from,d.to))}</p>
+  $('#m').innerHTML=`<section class="ev"><h1><img class="cl" src="/logos/${esc(SL)}.png" alt="" onload="this.closest('.ev').classList.add('haslogo')" onerror="this.remove()"><span class="nm"><i class="em">${esc(d.emoji?d.emoji+' ':'')}</i>${two(d.name)}</span></h1><p>${esc(d.info||rangeTxt(d.from,d.to))}</p>
   <div class="st"><div><b>${fN(t.views)}</b><small>vistas en total</small></div><div><b>${c.pub||0}</b><small>publicados</small></div>${t.stories?`<div><b>${t.stories}</b><small>historias</small></div>`:''}<div><b>${fN(t.shares)}</b><small>compartidos</small></div></div></section>
   ${d.closed&&d.top?`<section class="card top"><h2>🏆 El que más pegó</h2><p class="big">${fN(d.top.views)} vistas</p><div class="row"><span class="ic">▶️</span><a class="tx" href="${esc(d.top.link)}" target="_blank" rel="noopener"><b>${esc(d.top.cap||'Publicación')}</b><small>${esc(dia(d.top.ts))}${d.top.shares?' · compartido '+fN(d.top.shares)+' veces':''}</small></a>${d.top.dl?dlb(d.top.dl,d.top.cap):''}</div></section>
   <section class="card cta"><h2>¿Repetimos en tu próximo torneo?</h2><p>Toca y te escribimos para armarlo juntos.</p><button id="nxt">🏆 Quiero el siguiente torneo</button><p class="msg" id="nms"></p></section>`:''}
@@ -104,7 +111,7 @@ function draw(){
     const wa='https://wa.me/593998673761?text='+encodeURIComponent('Hola Pequeños Cracks🩵 quiero la factura de '+d.name+' a estos datos:\nNombre o razón social: \nRUC o cédula: \nCorreo: \nDirección: \nTeléfono: ');
     const plan=L?`<div class="plan"><div><small class="k">Plan ${esc(L.plan||'a medida')}</small><b>${tot?tot+' videos':'Cobertura'}</b><small>${L.n&&d.pc&&d.pc.extra?L.n+' + '+(d.pc.extra===1?'el aviso':d.pc.extra===2?'aviso y resumen':'aviso y resúmenes'):''}</small><small>${L.due?'Publicados hasta el '+esc(new Date(L.due+'T12:00:00').toLocaleDateString('es-EC',{day:'numeric',month:'long'})):''}</small></div>${L.price?`<div class="pay ${L.paid?'ok':''}"><b>$${L.price}</b><small>${L.paid?'Pagado':'Pendiente de pago'}</small><a href="${wa}" target="_blank" rel="noopener">Factura con datos ›</a></div>`:''}</div>`:'';
     return plan+(d.closed?'':`<div class="pipe"><div style="--c:#FFCB50"><b>${P.grab||0}${of}</b><small>En edición</small></div><div style="--c:#37C7F6"><b>${P.ed||0}${of}</b><small>Listos para salir</small></div><div style="--c:#22C55E"><b>${P.pub||0}${of}</b><small>Publicados</small></div></div>`)})()}
-  <section class="card"><h2>${d.closed?'Lo que publicamos':'Ya publicado'}</h2>${nets.length>1?`<p class="sub">${esc(nets.join(' · '))}</p>`:''}${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?dlb(p.dl,p.cap):''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
+  <section class="card"><h2 class="hrow">${d.closed?'Lo que publicamos':'Ya publicado'}<span class="nets">${NETS}</span></h2>${posts.length?posts.map(p=>`<div class="row"><span class="ic">${p.kind==='Fotos'?'📸':'▶️'}</span><a class="tx" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.cap||'Publicación')}</b><small>${esc(p.kind)} · ${esc(dia(p.ts))} · <span style="color:#15803D;font-weight:700">${fN(p.views)} vistas</span></small></a>${p.dl?dlb(p.dl,p.cap):''}</div>`).join(''):'<p class="empty">Todavía no hay publicaciones. Ya vienen.</p>'}</section>
   ${next.length?`<section class="card"><h2>${d.closed?'Material extra':'Lo que viene'}</h2>${next.map(x=>`<div class="row"><span class="ic">${x.st==='ed'?'🎬':x.st==='grab'?'✂️':'📅'}</span><span class="tx"><b>${esc(x.title)}</b><small>${x.sale?esc(saleSt(x.sale,x.st)):x.st==='ed'?'Editado, por publicar':'Grabado, lo estamos editando'}</small></span>${x.dl?dlb(x.dl,x.title):`<span class="pill ${x.st==='ed'?'p-e':x.st==='grab'?'p-g':'p-t'}">${x.st==='ed'?'Editado ✓':x.st==='grab'?'En edición':'Por grabar'}</span>`}</div>`).join('')}</section>`:''}
   <section class="card"><h2>Buzón de ideas</h2><p class="sub">¿Una idea, un pedido o un momento que no nos podemos perder? Déjalo aquí y nos llega directo.</p>
   <div class="f"><textarea id="tx" placeholder="Escribe tu idea o pedido" maxlength="1500"></textarea><button id="snd">Enviar</button><p class="msg" id="ms"></p></div>
