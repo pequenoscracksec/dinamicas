@@ -1294,7 +1294,7 @@ async function igLoad(){
     const M=rows.filter(r=>r.kind==='media'&&r.data).map(r=>{const d=r.data;return{id:r.id,link:d.link,ts:d.ts,cap:d.cap||'',pt:d.pt||'',sc:d.sc||'',m:d.m||{},col:Array.isArray(d.col)?d.col:null}});
     const ac=rows.find(r=>r.id==='acct');
     const xr=kd=>rows.filter(r=>r.kind===kd&&r.data).map(r=>({id:r.id,ts:r.data.ts,cap:r.data.cap||'',link:r.data.link||'',m:r.data.m||{}}));
-    const dv=rows.find(r=>r.id==='drivesync');S.dun=(dv&&dv.data&&dv.data.unknown)||[];
+    const dv=rows.find(r=>r.id==='drivesync');S.dun=((dv&&dv.data&&dv.data.unknown)||[]).filter(u=>!/^[0-9a-f]{8}-?[0-9a-f]{4}/i.test(u.name));
     S.fbs=xr('fb');S.xs={fb:S.fbs,yt:xr('yt'),tt:xr('tt'),story:xr('story')};
     S.igs=M;S.igAcct=ac?ac.data:null;S.igAt=rows.reduce((x,r)=>isoMs(r.at)>isoMs(x)?r.at:x,'');
     iput('kv','igs',{rows:M,fbs:S.fbs,xs:S.xs,acct:S.igAcct,at:S.igAt});return true;
