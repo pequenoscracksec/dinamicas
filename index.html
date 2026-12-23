@@ -1294,6 +1294,7 @@ async function igLoad(){
     const M=rows.filter(r=>r.kind==='media'&&r.data).map(r=>{const d=r.data;return{id:r.id,link:d.link,ts:d.ts,cap:d.cap||'',pt:d.pt||'',sc:d.sc||'',m:d.m||{},col:Array.isArray(d.col)?d.col:null}});
     const ac=rows.find(r=>r.id==='acct');
     const xr=kd=>rows.filter(r=>r.kind===kd&&r.data).map(r=>({id:r.id,ts:r.data.ts,cap:r.data.cap||'',link:r.data.link||'',m:r.data.m||{}}));
+    const dv=rows.find(r=>r.id==='drivesync');S.dun=(dv&&dv.data&&dv.data.unknown)||[];
     S.fbs=xr('fb');S.xs={fb:S.fbs,yt:xr('yt'),tt:xr('tt'),story:xr('story')};
     S.igs=M;S.igAcct=ac?ac.data:null;S.igAt=rows.reduce((x,r)=>isoMs(r.at)>isoMs(x)?r.at:x,'');
     iput('kv','igs',{rows:M,fbs:S.fbs,xs:S.xs,acct:S.igAcct,at:S.igAt});return true;
@@ -1325,9 +1326,9 @@ const igPost=(e,id)=>igPosts(e).find(p=>p.id===id);
 const NETS=[['tt','TikTok'],['fb','Facebook'],['yt','YouTube']];
 const capKey=c=>norm(String(c||'').split('\n')[0].replace(/#\S+|@\S+/g,'')).replace(/[^a-z0-9ñ]+/g,'').slice(0,28);
 /* cada publicación de Instagram se empareja con su copia en Facebook, YouTube y TikTok: mismo texto o subida cerca */
-function netMatch(e,kind){const F=(S.xs&&S.xs[kind])||(kind==='fb'?S.fbs:null)||[];const M=new Map();if(!F.length||!e)return M;const win=(kind==='fb'?20:90)*60e3,pr=[];
-  igPosts(e).forEach(p=>{const k=capKey(p.cap),t=isoMs(p.ts);F.forEach(f=>{const d=Math.abs(isoMs(f.ts)-t),same=k.length>=10&&capKey(f.cap)===k;if((same&&d<3*864e5)||d<win)pr.push([same?d-1e13:d,p.id,f])})});
-  pr.sort((a,b)=>a[0]-b[0]);const uf=new Set();pr.forEach(([,pid,f])=>{if(M.has(pid)||uf.has(f.id))return;M.set(pid,f);uf.add(f.id)});return M}
+function netMatch(e,kind){const F=(S.xs&&S.xs[kind])||(kind==='fb'?S.fbs:null)||[];const M=new Map();if(!F.length||!e)return M;const win=(kind==='fb'?20:720)*60e3,pr=[],mine=igPosts(e),mid=new Set(mine.map(p=>p.id));
+  mine.concat((S.igs||[]).filter(p=>!mid.has(p.id)&&p.pt!=='FEED')).forEach(p=>{const k=capKey(p.cap),t=isoMs(p.ts);F.forEach(f=>{const d=Math.abs(isoMs(f.ts)-t),fk=capKey(f.cap),same=k.length>=10&&fk===k;if((same&&d<3*864e5)||(d<win&&(fk||kind==='fb')))pr.push([same?d-1e13:d,p.id,f])})});
+  pr.sort((a,b)=>a[0]-b[0]);const uf=new Set();pr.forEach(([,pid,f])=>{if(M.has(pid)||uf.has(f.id))return;M.set(pid,f);uf.add(f.id)});[...M.keys()].forEach(k=>{if(!mid.has(k))M.delete(k)});return M}
 function fbFor(e){return[...netMatch(e,'fb').values()]}
 function xViews(e,pid){let v=0;['fb','yt','tt'].forEach(k=>{if(e&&e.nets&&e.nets[k]&&+e.nets[k].v)return;const f=netMatch(e,k).get(pid);if(f)v+=+((f.m||{}).views)||0});return v}
 function stoFor(e){if(!e||!S.xs||!S.xs.story)return{n:0,v:0};const day=ts=>new Date(isoMs(ts)-5*3600e3).toISOString().slice(0,10);let n=0,v=0;
@@ -2586,6 +2587,7 @@ function openPiece(e,k){const p=pieces(e).find(x=>x.k===k);if(!p)return;
   <div class="fld"><span>Entrega</span><div class="seg">${[['','Por entregar'],['env','Enviado'],['rec','Recibido']].map(([s2,l])=>`<button class="btn ${p.dl===s2?'on':''}" data-act="dset" data-e="${esc(e.id)}" data-k="${esc(k)}" data-s="${s2}">${l}</button>`).join('')}</div></div>
   <label class="fld"><span>Sale el día</span><input class="in" type="date" data-psale="${esc(k)}" data-e="${esc(e.id)}" value="${esc(saleDay(p.sale))}"></label>
   <label class="fld"><span>Enlace del video final (Drive) · el organizador lo descarga desde su link</span><input class="in" data-pdr="${esc(k)}" data-e="${esc(e.id)}" value="${esc(p.dr)}" placeholder="https://drive.google.com/…" inputmode="url" autocapitalize="off" autocomplete="off"></label>
+  ${p.dr?'':(S.dun||[]).filter(u=>u.ev===e.id).map(u=>`<button class="btn" style="width:100%;margin-top:6px;text-align:left" data-act="pdrv" data-e="${esc(e.id)}" data-k="${esc(k)}" data-u="${esc(u.id)}">📁 Es este de Drive: ${esc(u.name)}</button>`).join('')}
   <label class="tlvm" style="margin-top:8px"><input type="checkbox" data-pint="${esc(k)}" data-e="${esc(e.id)}" ${p.int?'checked':''}> Solo para PCEC · no cuenta en el acuerdo</label>
   <div class="brow" style="margin-top:12px"><button class="btn" data-act="pit" data-e="${esc(e.id)}" data-k="${esc(gKey(p.G))}">Abrir dinámica</button><button class="btn pri" style="flex:1" data-act="closesheet">Listo</button></div></div></div>`}
 function repMsg(e){const D=e.deal||{},P=igPosts(e),T=igTot(P),NT=netTot(e,T),c=stCount(e);
@@ -2652,6 +2654,7 @@ function pAct(a,t){
     case'dplan':{const p=t.dataset.p,d=S.ddraft;d.plan=d.plan===p?'':p;t.parentNode.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.p===d.plan));const n=$('#dn'),ev=evOf(d.ev||S.eev);if(n){if(PLAN[d.plan]){n.value=PLAN[d.plan]*evDays(ev);n.readOnly=true}else n.readOnly=false}if(ev&&PLAND[d.plan]){const du=$('#ddue');if(du)du.value=addDays(evTo(ev)||evFrom(ev)||todayISO(),PLAND[d.plan]);const pr=$('#dpr');if(pr&&!pr.value)pr.value=PLANP[d.plan]*evDays(ev)}return true}
     case'dsave':{const e=evOf(S.eev);if(!e)return true;const d=S.ddraft||{};d.n=Math.max(0,parseInt(($('#dn')||{}).value,10)||0)||'';d.due=($('#ddue')||{}).value||'';d.org=(($('#dorg')||{}).value||'').trim();e.deal={plan:d.plan||'',n:d.n,due:d.due,org:d.org,price:+(($('#dpr')||{}).value)||'',paid:!!(($('#dpaid')||{}).checked)};saveEv(e);closeSheet();render();toast('Acuerdo guardado');return true}
     case'dpc':{const e=evOf(t.dataset.e);if(e)openPiece(e,t.dataset.k);return true}
+    case'pdrv':{const e=evOf(t.dataset.e);if(!e)return true;const k=t.dataset.k,u=t.dataset.u;e.dr=Object.assign({},e.dr,{[k]:'https://drive.google.com/file/d/'+u+'/view'});S.dun=(S.dun||[]).filter(x=>x.id!==u);saveEv(e);openPiece(e,k);render();return true}
     case'dset':{const e=evOf(t.dataset.e);if(!e)return true;const k=t.dataset.k,s2=t.dataset.s;e.dl=Object.assign({},e.dl);if(!s2)delete e.dl[k];else e.dl[k]={s:s2,at:new Date().toISOString()};saveEv(e);openPiece(e,k);render();return true}
     case'dprep':{const e=evOf(S.eev);if(e)openPrep(e);return true}
     case'pcopy':{const m=$('#pmsg');if(m){try{navigator.clipboard.writeText(m.value).then(()=>toast('Mensaje copiado'),()=>{m.select();document.execCommand('copy');toast('Mensaje copiado')})}catch(x){m.select();document.execCommand('copy');toast('Mensaje copiado')}}return true}
