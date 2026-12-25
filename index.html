@@ -1375,6 +1375,11 @@ function capsule(e){
   <span class="capl">${unas(e)?`<span class="una">⚠️ ${unas(e)} ${unas(e)===1?'publicación sin dinámica: tócala en Publicados para asignarla':'publicaciones sin dinámica'}</span>`:''}<span><i class="s-pub"></i>${c.pub} publicados</span><span><i class="s-ed"></i>${c.ed} editados</span><span><i class="s-grab"></i>${c.grab} por editar</span><span><i class="s-todo"></i>${c.todo} por grabar</span></span></button>`;
 }
 const EMPTY={todo:'Nada por grabar. Todo está grabado 🙌',rec:'Todavía no hay nada grabado.',grab:'Nada por editar.',ed:'No hay videos editados esperando publicarse.',pub:'Todavía no hay nada publicado.'};
+/* publicaciones del torneo que todavía no están unidas a ninguna pieza */
+const unpList=e=>{if(!e||e.closed||S.lock)return[];const L=new Set(Object.values(e.lk||{}));return igPosts(e).filter(p=>!L.has(p.id))};
+function unpub(e){const U=unpList(e);return U.length?`<div class="blk" style="margin:12px 0"><h3>📲 Ya publicado, falta decir cuál es</h3><div class="mlist">${U.map(p=>`<button class="mi" data-act="unp" data-p="${esc(p.id)}"><span class="evi">${p.pt==='FEED'?'📸':'🎬'}</span><span><span class="mt">${esc(capTitle(p))}</span><small>${esc(dDay(p.ts))} · toca para unirlo</small></span></button>`).join('')}</div></div>`:''}
+function openUnp(pid){const e=evOf(S.ev),p=unpList(e).find(x=>x.id===pid);if(!p)return;const P=pieces(e).filter(x=>x.st!=='pub');
+  $('#ov').innerHTML=`<div class="sheet" data-act="closesheet"><div class="sh"><h3>¿Cuál de estas es?</h3><p class="hint" style="text-align:left;margin:0 0 8px">${esc(capTitle(p))}</p><div class="mlist">${P.map(x=>`<button class="mi" data-act="stpick" data-k="${esc(x.k)}" data-p="${esc(pid)}"><span class="evi">${x.ico}</span><span><span class="mt">${esc(x.title)}</span></span></button>`).join('')}</div><button class="btn" style="width:100%;margin-top:12px" data-act="unno" data-p="${esc(pid)}">No es de este torneo</button></div></div>`}
 function vEvent(e){
   const G=evGroups(e),sf=S.fst||'';
   const cnt={};FST.forEach(([f])=>{cnt[f]=G.filter(g=>rowMatch(e,g,f)).length});
@@ -1382,7 +1387,7 @@ function vEvent(e){
   <div class="fbar sm"><span class="fl">Con</span>${[['','Todos']].concat(WHO).map(([k])=>`<button class="fch ${(S.who||'')===k?'on':''}" data-act="who" data-w="${k}">${k?WHOF[k]:'Todos'}</button>`).join('')}</div>`:'';
   const L=G.map((g,i)=>[g,i]).filter(([g])=>rowMatch(e,g,sf)&&(!S.who||!whoOf(e,g).length||whoOf(e,g).includes(S.who)));
   const body=G.length?(L.length?`<div class="evl" id="evl">${L.map(([g,i])=>evRow(e,g,i)).join('')}</div><p class="hint dragh">${S.lock?'Modo cancha: en este celular solo se graba y se cuenta.':'Mantén presionada una dinámica y muévela al puesto que quieras.'}</p>`:`<p class="hint" style="margin:24px 0 100px">${esc(S.who&&!sf?'Nada marcado para ese grupo. Ábrelo en una dinámica, en «Con quién se graba».':(EMPTY[sf]||'Nada con ese filtro.'))}</p>`):`<p class="hint" style="text-align:left;margin-top:16px">Este evento todavía no tiene nada. Toca ＋ para agregar juegos del banco o un video.</p>`;
-  return capsule(e)+fbar+body+(S.lock?'':`<button class="fab" data-act="addmenu" aria-label="Agregar">＋</button>`);
+  return capsule(e)+unpub(e)+fbar+body+(S.lock?'':`<button class="fab" data-act="addmenu" aria-label="Agregar">＋</button>`);
 }
 /* mantener presionado para mover */
 let DR=null;
@@ -2311,6 +2316,8 @@ document.addEventListener('click',async e=>{
     case'evmenu':openEvMenu();break;case'menu':openMenu();break;case'addmenu':openAddMenu();break;
     case'st':{const ev=evOf(S.ev);if(!ev||S.lock)break;const k2=t.dataset.k,s2=t.dataset.s;if(s2===stOf(ev,k2))break;if(stOf(ev,k2)==='pub'&&ev.lk&&ev.lk[k2]&&!confirmTap('st'+k2,'Toca otra vez: se quita la publicación vinculada'))break;setSt(ev,k2,s2);render();if(s2==='pub'&&igPosts(ev).length)openLinkPick(k2);break}
     case'stlink':openLinkPick(t.dataset.k);break;
+    case'unp':openUnp(t.dataset.p);break;
+    case'unno':{const ev=evOf(S.ev);if(!ev||S.lock)break;const f=igPosts(ev).find(x=>x.id===t.dataset.p);if(!f)break;ev.ig=Object.assign({},ev.ig);ev.ig.posts=(ev.ig.posts||[]).filter(x=>x&&x.id!==f.id).concat([{id:f.id,link:f.link,ts:f.ts,cap:f.cap,pt:f.pt,m:f.m,ex:true}]);saveEv(ev);closeSheet();break}
     case'stpick':{const ev=evOf(S.ev);if(!ev)break;const k2=t.dataset.k;ev.lk=ev.lk||{};if(t.dataset.p){ev.lk[k2]=t.dataset.p;ev.st=ev.st||{};ev.st[k2]='pub';ev.done=ev.done||{};ev.done[k2]=1}else delete ev.lk[k2];saveEv(ev);closeSheet();break}
     case'colab':{const ev=evOf(S.ev);if(!ev||S.lock)break;ev.ig=ev.ig||{posts:[]};ev.ig.posts=ev.ig.posts||[];let p=ev.ig.posts.find(x=>x.id===t.dataset.p);if(!p){const f=(S.igs||[]).find(x=>x.id===t.dataset.p);if(!f)break;p=Object.assign({},f);delete p.col;ev.ig.posts.push(p)}p.idv=p.idv===true?false:p.idv===false?null:true;saveEv(ev);render();break}
     case'dupv':{const ev=evOf(S.ev);if(!ev)break;const id=t.dataset.v,its=ev.items||[],i0=its.findIndex(x=>x.t==='v'&&x.id===id);if(i0<0)break;const o=its[i0],RX=/^(.*?)\s·\s(\d+)$/,bs=x=>{const m=RX.exec(x||'');return m?m[1]:(x||'Video')},base=bs(o.title);let n=1;its.forEach(x=>{if(x.t==='v'&&bs(x.title)===base){const m=RX.exec(x.title||'');n=Math.max(n,m?+m[2]:1)}});const nu={t:'v',id:'v'+uid(),title:base+' · '+(n+1),desc:o.desc||'',url:o.url||''};if(o.emoji)nu.emoji=o.emoji;let j=i0;while(j+1<its.length&&its[j+1].t==='v'&&bs(its[j+1].title)===base)j++;its.splice(j+1,0,nu);ev.items=its;if(ev.who&&ev.who['v:'+id]){ev.who['v:'+nu.id]=ev.who['v:'+id].slice()}saveEv(ev);S.it='v:'+nu.id;render();scrollTo(0,0);toast(`Listo: «${nu.title}» quedó por grabar. El anterior sigue igual.`,3400);break}
